@@ -53,6 +53,18 @@ public protobuf/gRPC service contract.
   Unit tests: `lib/objects/typename_test.go` (`TestObjectTypeName`,
   `TestIndexSemantics`, `TestValidateObjectShape`, `TestObjectPathTypeMapping`).
   Catalog resolution against a live dictionary still needs a DSN.
+- **Phase 2.3a base (nested-object fixtures, live)**: **verified** — on the
+  safe local DB, `lib/objects/nested_object_test.go`
+  (`TestNestedObjectGeneration`) installs `ORACALL_NEST` (table-of-scalar,
+  record, table-of-record, record-in-record, record-in-record-in-record,
+  table-of-table, table-of-record-with-nesting) and passes all five subtests:
+  metadata shapes, package signatures, protobuf messages, WriteObject/Scan Go
+  generation (parses), and service RPCs. `TestPLSQLRecordAsGodrorObject` /
+  `TestPLSQLCollectionAsGodrorObject` round-trip values through the godror
+  object API, and the full `lib/objects` suite is green. This is the base for
+  the remaining follow-ups: collection-wrapper message generation (fixing the
+  pinned table-of-table one-dimension collapse) and generated-wrapper E2E
+  round-trips for the nested shapes.
 - Phases 2 (object implementation), 3–5: pending.
 
 ## Why
