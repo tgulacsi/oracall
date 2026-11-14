@@ -28,8 +28,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -41,6 +43,29 @@ import (
 func isOracleCode(err error, code int) bool {
 	var coder interface{ Code() int }
 	return errors.As(err, &coder) && coder.Code() == code
+}
+
+// oraBinder is implemented by the generated OraBinds methods.
+type oraBinder interface {
+	OraBinds(prefix string, args []any) (stmts []string, binds []any)
+}
+
+// execAssembled builds the record field by field (OraBinds) inside the call's
+// own DECLARE block and binds only the resulting pieces. This is the direct
+// alternative to setting record-valued attributes, which ODPI-C cannot do
+// (ORA-21602, GODROR.md) -- no Execer and no extra round trip is involved.
+func execAssembled(t *testing.T, db *sql.DB, varType, proc string, x oraBinder, out any) error {
+	t.Helper()
+	stmts, binds := x.OraBinds("v", nil)
+	var sb strings.Builder
+	sb.WriteString("DECLARE\n  v " + varType + ";\nBEGIN\n")
+	for _, s := range stmts {
+		sb.WriteString("  " + s + ";\n")
+	}
+	binds = append(binds, sql.Out{Dest: out})
+	fmt.Fprintf(&sb, "  %%s(v, :%%d);\nEND;", proc, len(binds))
+	_, err := db.ExecContext(context.Background(), sb.String(), binds...)
+	return err
 }
 
 // The generated wrappers must be directly bindable: ObjectWriter for IN and
@@ -271,6 +296,51 @@ func TestDirectBind(t *testing.T) {
 		}
 		if len(got.Recs) != 1 || got.Recs[0].Num != "13" || got.Recs[0].Txt != "thirteen" {
 			t.Errorf("OUTER_R.Recs = %%+v, want one {13 thirteen}", got.Recs)
+		}
+	})
+
+	// Direct approach for records containing records: no attribute is set on a
+	// record-valued attribute; the generated OraBinds assembles the value in
+	// the statement, binding the leaf record and the collections as objects.
+	t.Run("record_nested_assembled", func(t *testing.T) {
+		want := &Demo_OracallNest_OuterR{
+			Id:    "9",
+			Inner: &Demo_OracallNest_InnerR{Num: "10", Txt: "ten"},
+			Nums:  []string{"11", "12"},
+			Recs:  []*Demo_OracallNest_InnerR{{Num: "13", Txt: "thirteen"}},
+		}
+		var got Demo_OracallNest_OuterR
+		if err := execAssembled(t, db, "ORACALL_NEST.OUTER_R",
+			"ORACALL_NEST.P_OUTER_R", want, &got); err != nil {
+			t.Fatalf("P_OUTER_R assembled: %%v", err)
+		}
+		if got.Id != want.Id || got.Inner == nil || got.Inner.Num != "10" ||
+			got.Inner.Txt != "ten" || !reflect.DeepEqual(got.Nums, want.Nums) ||
+			len(got.Recs) != 1 || got.Recs[0].Num != "13" || got.Recs[0].Txt != "thirteen" {
+			t.Errorf("OUTER_R assembled round-trip = %%v, want %%v", got, want)
+		}
+	})
+
+	t.Run("deep_record_assembled", func(t *testing.T) {
+		want := &Demo_OracallNest_DeepR{
+			Tag: "deep",
+			O: &Demo_OracallNest_OuterR{
+				Id:    "1",
+				Inner: &Demo_OracallNest_InnerR{Num: "2", Txt: "two"},
+				Nums:  []string{"3", "4"},
+				Recs:  []*Demo_OracallNest_InnerR{{Num: "5", Txt: "five"}},
+			},
+		}
+		var got Demo_OracallNest_DeepR
+		if err := execAssembled(t, db, "ORACALL_NEST.DEEP_R",
+			"ORACALL_NEST.P_DEEP_R", want, &got); err != nil {
+			t.Fatalf("P_DEEP_R assembled: %%v", err)
+		}
+		if got.Tag != "deep" || got.O == nil || got.O.Id != "1" ||
+			got.O.Inner == nil || got.O.Inner.Num != "2" || got.O.Inner.Txt != "two" ||
+			!reflect.DeepEqual(got.O.Nums, []string{"3", "4"}) ||
+			len(got.O.Recs) != 1 || got.O.Recs[0].Txt != "five" {
+			t.Errorf("DEEP_R assembled round-trip = %%v", got)
 		}
 	})
 }

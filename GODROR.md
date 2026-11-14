@@ -18,7 +18,7 @@ flattening PL/SQL shim. The "works" items are already exercised by
 | # | Symptom | Impact | Severity |
 | - | --- | --- | --- |
 | 1 | Table-of-table (collection of collection) cannot be bound: `ORA-30757` | Nested collections unusable as arguments | High |
-| 2 | Object-valued attribute of a PL/SQL `RECORD` cannot be set: `ORA-21602` | Any record containing a record cannot be written | High |
+| 2 | Object-valued attribute of a PL/SQL `RECORD` cannot be set: `ORA-21602` | A record containing a record can only be bound by assembling it in the statement (no single-object bind) | High |
 | 3 | Pointer args are dereferenced before interface dispatch | `ObjectWriter`/`ObjectScanner`/`driver.Valuer` must use value receivers | Medium (footgun) |
 | 4 | Untyped `*godror.Object` as OUT destination fails `DPI-1021` | Confusing error; needs `ObjectScanner` or a pre-typed object | Low |
 | 5 | No index-preserving API for associative arrays | Sparse/non-1 indexes cannot round-trip | Medium |
@@ -94,9 +94,16 @@ elements through `dpiConn_getObjectType` with the element's full
 (`schema/package/name`) identity. Then test a collection-of-collection IN and OUT
 against a package-level `TYPE num_tt_tt IS TABLE OF num_tt INDEX BY PLS_INTEGER`.
 
-**Workaround in OraCall.** None. `TestNestedBindE2E/TestDirectBind/table_of_table`
-skips ORA-30757 and points here; client-side `WriteObject`/`Scan` of nested
-collections is covered by `TestBind/table_of_table`.
+**Workaround in OraCall.** None. Every direct variant was tried on one pinned
+connection: the inner collection created from `outer.CollectionOf` or from an
+independent `GetObjectType`, appended with `AppendObject` or `AppendData`, the
+outer passed as `*godror.Object` or `ObjectCollection`, with a typed OUT object
+or an `ObjectScanner` — all fail with ORA-30757. Client-side
+`WriteObject`/`Scan` of nested collections is covered by
+`TestBind/table_of_table`; `TestDirectBind/table_of_table` skips ORA-30757. A
+collection of records whose elements contain records is in the same class: the
+elements cannot be written as objects (gap 2) and cannot be assembled per
+element without data-dependent bind counts.
 
 ## 2. Object-valued attribute of a PL/SQL RECORD cannot be set (ORA-21602)
 
@@ -119,7 +126,8 @@ attribute:
 - **writing** a nested attribute when both types are schema-level SQL `OBJECT`s
   (`CREATE TYPE zzprobe_outer AS OBJECT (id NUMBER, inner zzprobe_inner)`),
 - and the existing godror helper `godror.SetAttribute(ctx, ex, obj, name, data)`
-  for the same PL/SQL-record case.
+  for the same PL/SQL-record case — but see the connection caveat below: it is
+  only safe when `ex` is the connection that owns `obj`.
 
 So the failure is specific to setting an attribute whose type is a
 package-level PL/SQL `RECORD`; it is the ODPI-C issue referenced by godror's own
@@ -143,39 +151,70 @@ END;`
 }
 ```
 
-**Missing feature.** The workaround needs a `context.Context` and an `Execer`
-(the connection), but the interface godror calls is
+**Direct approach (used by OraCall; no Execer, no extra round trip).** Do not set
+the record-valued attribute at all: bind its pieces and let PL/SQL assemble the
+value in the *same* statement the application already executes:
 
-```go
-type ObjectWriter interface {
-    ObjectTypeNamer
-    WriteObject(*Object) error
-}
+```sql
+DECLARE
+  v ORACALL_NEST.OUTER_R;
+BEGIN
+  v.id    := :1;   -- scalar
+  v.inner := :2;   -- INNER_R object (writable on its own)
+  v.nums  := :3;   -- NUM_TT collection object
+  v.recs  := :4;   -- REC_TAB collection object
+  ORACALL_NEST.P_OUTER_R(v, :5);   -- :5 = sql.Out{Dest: ...}
+END;
 ```
 
-so generated writers cannot reach either. A writer that needs the workaround
-therefore has no supported way to produce a bindable value.
-
-**Suggested fix.** Add a context/connection-aware writer and dispatch to it from
-`statement.dataSetObject` (which already has both `ctx` and `stmt.conn`), e.g.
+This was verified live on one connection, on a single-level collection and on a
+table of records included as attributes. Records nested deeper are expanded
+recursively (`v.o.inner := :3`, ...); a record whose own attributes are all
+scalar/collection is bound as a single object, because its `WriteObject` works.
+`lib/objects` generates the plan as
 
 ```go
-type ObjectWriterContext interface {          // name TBD
-    ObjectTypeNamer
-    WriteObjectContext(context.Context, *Object) error
-}
+(*T).OraBinds(prefix string, args []any) (stmts []string, binds []any)
 ```
 
-with a fallback to `ObjectWriter`. Optionally provide
-`func (O *Object) SetAttributeContext(ctx context.Context, ex Execer, name string, data *Data) error`
-so writers can use the existing DECLARE-block workaround without a separate
-`godror.SetAttribute` call per attribute. This would make every nested record
-shape bindable and remove the need for value receivers in generated code that
-uses it.
+and `TestNestedBindE2E/TestDirectBind/{record_nested_assembled,deep_record_assembled}`
+runs it against the live fixture.
 
-**Workaround in OraCall.** None for IN; OUT/`Scan` works.
-`TestNestedBindE2E/TestDirectBind/record_nested` skips ORA-21602 and points
-here; `record_nested_read` verifies the read side.
+**Consequence for godror.** The existing `godror.SetAttribute(ctx, ex, obj, name,
+data)` workaround does work, but only when `ex` is the connection that owns
+`obj` (see [Connection affinity](#2a-connection-affinity-of-objects)). A plain
+`*sql.DB` may hand out another pooled connection, so threading an `Execer`
+through a `context` is not a safe general fix. Solving this inside godror would
+need the *object's own* connection in the writer interface, not one supplied by
+the caller; until then the direct assembly above is preferable.
+
+**Workaround in OraCall.** Generated `OraBinds` (direct assembly, no Execer).
+`TestNestedBindE2E/TestDirectBind/record_nested` still skips *single-object*
+binding of `OUTER_R` (ORA-21602); `record_nested_assembled`,
+`deep_record_assembled` and `record_nested_read` cover IN via assembly and the
+read side.
+
+## 2a. Connection affinity of objects
+
+Objects and `ObjectType`s are created from DPI handles owned by one connection.
+There is no API that takes a connection for `Object.SetAttribute`,
+`GetAttribute`, `ObjectCollection.Append*` or `First/Next`: those calls operate
+through the originating connection's handles. Therefore:
+
+- Use one connection for the whole object lifetime: `db.Conn(ctx)` (or the
+  `*sql.Conn`/`*sql.Tx` already in use) for `GetObjectType`, `NewObject`, the
+  attribute/collection operations and the statement. Do not rely on `*sql.DB`
+  handing the same physical connection back between calls.
+- Keep that connection open while any object created from it is alive; the
+  handles are invalidated when the connection closes.
+- Binding an object created on connection A to a statement on connection B
+  happened to work in a probe for a simple collection, but that is not a
+  contract — the type and object handles belong to A. Treat objects as
+  connection-scoped.
+- This is exactly why `godror.SetAttribute(ctx, db, obj, ...)` is unsafe unless
+  `db` is guaranteed to resolve to the owning connection, and why the direct
+  `OraBinds` assembly (which never needs a second statement) is the safer
+  pattern.
 
 ## 3. Pointer arguments are dereferenced before interface dispatch
 
@@ -260,6 +299,11 @@ behind this note:
   `sql.Out{Dest: &v}` with `ObjectScanner`: table of scalar (including empty),
   table of record (including `DATE` → `*timestamppb.Timestamp`), record of
   scalars.
+- Building a record that contains another record **in the call statement**:
+  `DECLARE v OUTER_R; BEGIN v.inner := :1; v.nums := :2; ...; pkg.p(v, :n); END;`
+  with the leaf record and the collections bound as objects (direct approach,
+  no Execer; `OraBinds` in OraCall). Two nesting levels work too
+  (`v.o.inner := :k`).
 - Client-side `WriteObject`/`Scan` of a table-of-table (`[[11,22],[33]]`) and of
   a table of records, with `CollectionOf.NewObject()` + `AppendObject` and
   `First`/`Next`/`GetItem`.

@@ -548,6 +548,20 @@ func checkNestedGo(t *testing.T, ctx context.Context, types map[string]*objects.
 		"func (x "+types["NUM_TT_TT"].ProtoMessageName()+") ObjectTypeName() string { return \""+types["NUM_TT_TT"].QualifiedName()+"\" }",
 	)
 
+	// Records that contain records generate OraBinds: the record is assembled
+	// field by field in the caller's PL/SQL block, because ODPI-C cannot set a
+	// record-valued attribute (ORA-21602, GODROR.md).
+	checkContains(t, got,
+		"func (x *"+outerMsg+") OraBinds(prefix string, args []any) (stmts []string, binds []any) {",
+		// scalar, leaf record and collections are bound directly
+		`add("ID", x.GetId())`,
+		`add("INNER", sub)`,
+		"add(\"NUMS\", &"+types["NUM_TT"].ProtoMessageName()+"{Elem: items})",
+		"add(\"RECS\", &"+types["REC_TAB"].ProtoMessageName()+"{Elem: items})",
+		// deeper records recurse instead of binding the sub-record whole
+		`subStmts, subBinds := sub.OraBinds(prefix+".O", merged)`,
+	)
+
 	// Collection wrappers: real bodies, not no-ops. The wrapper's repeated
 	// Elem field is appended into / read from the collection object.
 	numTtMsg := types["NUM_TT"].ProtoMessageName()

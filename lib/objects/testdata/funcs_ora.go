@@ -38,6 +38,22 @@ func (x *Demo_DemoObjT) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_DemoObjT) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("NUM", x.GetNum())
+	add("TXT", x.GetTxt())
+	if v := x.GetDt(); v != nil { add("DT", v.AsTime()) }
+	return stmts, binds
+}
+
 func (x Demo_NestedProbe_InnerRec) ObjectTypeName() string { return "DEMO.NESTED_PROBE.INNER_REC" }
 
 func (x Demo_NestedProbe_InnerRec) WriteObject(o *godror.Object) error {
@@ -57,6 +73,21 @@ func (x *Demo_NestedProbe_InnerRec) Scan(v any) error {
 	if err := o.GetAttribute(&data, "B"); err != nil { return err }
 	x.B = string(data.GetBytes())
 	return nil
+}
+
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_NestedProbe_InnerRec) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("A", x.GetA())
+	add("B", x.GetB())
+	return stmts, binds
 }
 
 func (x Demo_NestedProbe_OuterRec) ObjectTypeName() string { return "DEMO.NESTED_PROBE.OUTER_REC" }
@@ -114,6 +145,24 @@ func (x *Demo_NestedProbe_OuterRec) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_NestedProbe_OuterRec) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	if sub := x.GetX(); sub != nil { add("X", sub) }
+	if items := x.GetY(); len(items) > 0 {
+		add("Y", &Demo_NestedProbe_InnerTab{Elem: items})
+	}
+	add("Z", x.GetZ())
+	return stmts, binds
+}
+
 func (x Demo_OracallStub_SimpleRec) ObjectTypeName() string { return "DEMO.ORACALL_STUB.SIMPLE_REC" }
 
 func (x Demo_OracallStub_SimpleRec) WriteObject(o *godror.Object) error {
@@ -139,6 +188,22 @@ func (x *Demo_OracallStub_SimpleRec) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_OracallStub_SimpleRec) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("NUM", x.GetNum())
+	add("TXT", x.GetTxt())
+	if v := x.GetDt(); v != nil { add("DT", v.AsTime()) }
+	return stmts, binds
+}
+
 func (x Demo_PairPy) ObjectTypeName() string { return "DEMO.PAIR_PY" }
 
 func (x Demo_PairPy) WriteObject(o *godror.Object) error {
@@ -160,6 +225,21 @@ func (x *Demo_PairPy) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_PairPy) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("KEY", x.GetKey())
+	add("VALUE", x.GetValue())
+	return stmts, binds
+}
+
 func (x Demo_PairPy2) ObjectTypeName() string { return "DEMO.PAIR_PY2" }
 
 func (x Demo_PairPy2) WriteObject(o *godror.Object) error {
@@ -179,6 +259,21 @@ func (x *Demo_PairPy2) Scan(v any) error {
 	if err := o.GetAttribute(&data, "VALUE"); err != nil { return err }
 	x.Value = data.GetInt64()
 	return nil
+}
+
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_PairPy2) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("KEY", x.GetKey())
+	add("VALUE", x.GetValue())
+	return stmts, binds
 }
 
 func (x Demo_PobjPy) ObjectTypeName() string { return "DEMO.POBJ_PY" }
@@ -227,6 +322,23 @@ func (x *Demo_PobjPy) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_PobjPy) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("ID", x.GetId())
+	if items := x.GetPairs(); len(items) > 0 {
+		add("PAIRS", &Demo_PairListPy{Elem: items})
+	}
+	return stmts, binds
+}
+
 func (x Demo_TestCwoRecT) ObjectTypeName() string { return "DEMO.TEST_CWO_REC_T" }
 
 func (x Demo_TestCwoRecT) WriteObject(o *godror.Object) error {
@@ -250,6 +362,22 @@ func (x *Demo_TestCwoRecT) Scan(v any) error {
 	if err := o.GetAttribute(&data, "CODE"); err != nil { return err }
 	x.Code = string(data.GetBytes())
 	return nil
+}
+
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TestCwoRecT) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("NUMBERPART1", x.GetNumberpart1())
+	add("NUMBERPART2", x.GetNumberpart2())
+	add("CODE", x.GetCode())
+	return stmts, binds
 }
 
 func (x Demo_TestMenuRec_3C6Fc7B6) ObjectTypeName() string { return "DEMO.TEST_MENU_REC_3C6FC7B6" }
@@ -293,6 +421,26 @@ func (x *Demo_TestMenuRec_3C6Fc7B6) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TestMenuRec_3C6Fc7B6) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("MENUDESC", x.GetMenudesc())
+	add("MENUFATHER", x.GetMenufather())
+	add("MENULEVEL", x.GetMenulevel())
+	add("MENUURL", x.GetMenuurl())
+	add("MENUID", x.GetMenuid())
+	add("MENUORDER", x.GetMenuorder())
+	add("MENUEVENTLIST", x.GetMenueventlist())
+	return stmts, binds
+}
+
 func (x Demo_TestPkgObj_RecTyp) ObjectTypeName() string { return "DEMO.TEST_PKG_OBJ.REC_TYP" }
 
 func (x Demo_TestPkgObj_RecTyp) WriteObject(o *godror.Object) error {
@@ -326,6 +474,24 @@ func (x *Demo_TestPkgObj_RecTyp) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TestPkgObj_RecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("INT", x.GetInt())
+	add("NUM", x.GetNum())
+	add("VC", x.GetVc())
+	add("C", x.GetC())
+	if v := x.GetDt(); v != nil { add("DT", v.AsTime()) }
+	return stmts, binds
+}
+
 func (x Demo_TestQobjTyp) ObjectTypeName() string { return "DEMO.TEST_QOBJ_TYP" }
 
 func (x Demo_TestQobjTyp) WriteObject(o *godror.Object) error {
@@ -349,6 +515,22 @@ func (x *Demo_TestQobjTyp) Scan(v any) error {
 	if err := o.GetAttribute(&data, "F_DT"); err != nil { return err }
 	x.FDt = timestamppb.New(data.GetTime())
 	return nil
+}
+
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TestQobjTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("F_VC20", x.GetFVc20())
+	add("F_NUM", x.GetFNum())
+	if v := x.GetFDt(); v != nil { add("F_DT", v.AsTime()) }
+	return stmts, binds
 }
 
 func (x Demo_TestSubtypecloseOt) ObjectTypeName() string { return "DEMO.TEST_SUBTYPECLOSE_OT" }
@@ -391,6 +573,23 @@ func (x *Demo_TestSubtypecloseOt) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TestSubtypecloseOt) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("ID", x.GetId())
+	if items := x.GetList(); len(items) > 0 {
+		add("LIST", &Demo_TestSubtypecloseLt{Elem: items})
+	}
+	return stmts, binds
+}
+
 func (x Demo_TestTypecloseT) ObjectTypeName() string { return "DEMO.TEST_TYPECLOSE_T" }
 
 func (x Demo_TestTypecloseT) WriteObject(o *godror.Object) error {
@@ -410,6 +609,21 @@ func (x *Demo_TestTypecloseT) Scan(v any) error {
 	if err := o.GetAttribute(&data, "BALANCE"); err != nil { return err }
 	x.Balance = data.GetInt64()
 	return nil
+}
+
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TestTypecloseT) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("ID", x.GetId())
+	add("BALANCE", x.GetBalance())
+	return stmts, binds
 }
 
 func (x Demo_TstOracall_BonuszElozmenyRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.BONUSZ_ELOZMENY_REC_TYP" }
@@ -455,6 +669,27 @@ func (x *Demo_TstOracall_BonuszElozmenyRecTyp) Scan(v any) error {
 	if err := o.GetAttribute(&data, "SZERVEGE"); err != nil { return err }
 	x.Szervege = timestamppb.New(data.GetTime())
 	return nil
+}
+
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TstOracall_BonuszElozmenyRecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("ZARO_BONUSZ", x.GetZaroBonusz())
+	add("KOV_BONUSZ", x.GetKovBonusz())
+	add("RENDSZAM", x.GetRendszam())
+	add("BIZT_KOD", x.GetBiztKod())
+	add("KOTVENYSZAM", x.GetKotvenyszam())
+	add("TORLES_OKA", x.GetTorlesOka())
+	if v := x.GetSzerkot(); v != nil { add("SZERKOT", v.AsTime()) }
+	if v := x.GetSzervege(); v != nil { add("SZERVEGE", v.AsTime()) }
+	return stmts, binds
 }
 
 func (x Demo_TstOracall_EngedmenyRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.ENGEDMENY_REC_TYP" }
@@ -514,6 +749,30 @@ func (x *Demo_TstOracall_EngedmenyRecTyp) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TstOracall_EngedmenyRecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	if v := x.GetEngedmKezdet(); v != nil { add("ENGEDM_KEZDET", v.AsTime()) }
+	if v := x.GetEngedmVeg(); v != nil { add("ENGEDM_VEG", v.AsTime()) }
+	add("VAGYONTARGY", x.GetVagyontargy())
+	add("ENGEDM_OSSZEG", x.GetEngedmOsszeg())
+	add("ALSO_LIMIT", x.GetAlsoLimit())
+	add("FELSO_LIMIT", x.GetFelsoLimit())
+	add("PENZNEM", x.GetPenznem())
+	add("SZAMLASZAM", x.GetSzamlaszam())
+	add("HITEL_SZAM", x.GetHitelSzam())
+	add("FED_BEJEGY", x.GetFedBejegy())
+	add("BIZT_NYIL", x.GetBiztNyil())
+	return stmts, binds
+}
+
 func (x Demo_TstOracall_GepjarmuRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.GEPJARMU_REC_TYP" }
 
 func (x Demo_TstOracall_GepjarmuRecTyp) WriteObject(o *godror.Object) error {
@@ -571,6 +830,30 @@ func (x *Demo_TstOracall_GepjarmuRecTyp) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TstOracall_GepjarmuRecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("JELLEG", x.GetJelleg())
+	add("RENDSZAM", x.GetRendszam())
+	add("TELJESITMENY", x.GetTeljesitmeny())
+	add("OSSZTOMEG", x.GetOssztomeg())
+	add("FEROHELY", x.GetFerohely())
+	add("UZJELLEG", x.GetUzjelleg())
+	add("ALVAZSZAM", x.GetAlvazszam())
+	add("GYARTEV", x.GetGyartev())
+	add("GYARTMANY", x.GetGyartmany())
+	if v := x.GetTulajdonIdo(); v != nil { add("TULAJDON_IDO", v.AsTime()) }
+	add("TULAJDON_VISZ", x.GetTulajdonVisz())
+	return stmts, binds
+}
+
 func (x Demo_TstOracall_HibaRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.HIBA_REC_TYP" }
 
 func (x Demo_TstOracall_HibaRecTyp) WriteObject(o *godror.Object) error {
@@ -592,6 +875,21 @@ func (x *Demo_TstOracall_HibaRecTyp) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TstOracall_HibaRecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("HIBASZAM", x.GetHibaszam())
+	add("SZOVEG", x.GetSzoveg())
+	return stmts, binds
+}
+
 func (x Demo_TstOracall_KotvenyGfbRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.KOTVENY_GFB_REC_TYP" }
 
 func (x Demo_TstOracall_KotvenyGfbRecTyp) WriteObject(o *godror.Object) error {
@@ -611,6 +909,21 @@ func (x *Demo_TstOracall_KotvenyGfbRecTyp) Scan(v any) error {
 	if err := o.GetAttribute(&data, "KOTES_OKA"); err != nil { return err }
 	x.KotesOka = int32(data.GetInt64())
 	return nil
+}
+
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TstOracall_KotvenyGfbRecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("BM_TIPUS", x.GetBmTipus())
+	add("KOTES_OKA", x.GetKotesOka())
+	return stmts, binds
 }
 
 func (x Demo_TstOracall_KotvenyRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.KOTVENY_REC_TYP" }
@@ -690,6 +1003,35 @@ func (x *Demo_TstOracall_KotvenyRecTyp) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TstOracall_KotvenyRecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("DIJKOD", x.GetDijkod())
+	add("DIJFIZMOD", x.GetDijfizmod())
+	add("DIJFIZGYAK", x.GetDijfizgyak())
+	if v := x.GetSzerkot(); v != nil { add("SZERKOT", v.AsTime()) }
+	if v := x.GetSzerlejar(); v != nil { add("SZERLEJAR", v.AsTime()) }
+	if v := x.GetKockezd(); v != nil { add("KOCKEZD", v.AsTime()) }
+	if v := x.GetBtkezd(); v != nil { add("BTKEZD", v.AsTime()) }
+	if v := x.GetHalasztKockezd(); v != nil { add("HALASZT_KOCKEZD", v.AsTime()) }
+	if v := x.GetHalasztDijfiz(); v != nil { add("HALASZT_DIJFIZ", v.AsTime()) }
+	add("SZAMLASZAM", x.GetSzamlaszam())
+	add("SZAMLA_LIMIT", x.GetSzamlaLimit())
+	if v := x.GetEvfordulo(); v != nil { add("EVFORDULO", v.AsTime()) }
+	add("EVFORDULO_TIPUS", x.GetEvforduloTipus())
+	add("E_KOMM_EMAIL", x.GetEKommEmail())
+	add("DIJBEKEROT_KER", x.GetDijbekerotKer())
+	add("AJANLATI_EVESDIJ", x.GetAjanlatiEvesdij())
+	return stmts, binds
+}
+
 func (x Demo_TstOracall_MixRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.MIX_REC_TYP" }
 
 func (x Demo_TstOracall_MixRecTyp) WriteObject(o *godror.Object) error {
@@ -713,6 +1055,22 @@ func (x *Demo_TstOracall_MixRecTyp) Scan(v any) error {
 	if err := o.GetAttribute(&data, "TEXT"); err != nil { return err }
 	x.Text = string(data.GetBytes())
 	return nil
+}
+
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TstOracall_MixRecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("NUM", x.GetNum())
+	if v := x.GetDt(); v != nil { add("DT", v.AsTime()) }
+	add("TEXT", x.GetText())
+	return stmts, binds
 }
 
 func (x Demo_TstOracall_ModCimRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.MOD_CIM_REC_TYP" }
@@ -786,6 +1144,34 @@ func (x *Demo_TstOracall_ModCimRecTyp) Scan(v any) error {
 	if err := o.GetAttribute(&data, "KULF_PF"); err != nil { return err }
 	x.KulfPf = string(data.GetBytes())
 	return nil
+}
+
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TstOracall_ModCimRecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("KTID", x.GetKtid())
+	add("HAZSZAM1", x.GetHazszam1())
+	add("HAZSZAM2", x.GetHazszam2())
+	add("EPULET", x.GetEpulet())
+	add("LEPCSOHAZ", x.GetLepcsohaz())
+	add("EMELET", x.GetEmelet())
+	add("AJTO", x.GetAjto())
+	add("HRSZ", x.GetHrsz())
+	add("KULF_ORSZ_KOD", x.GetKulfOrszKod())
+	add("KULF_IRSZAM", x.GetKulfIrszam())
+	add("KULF_HELYNEV", x.GetKulfHelynev())
+	add("KULF_UTCA", x.GetKulfUtca())
+	add("KULF_HSZAJTO", x.GetKulfHszajto())
+	add("KULF_EGYEB", x.GetKulfEgyeb())
+	add("KULF_PF", x.GetKulfPf())
+	return stmts, binds
 }
 
 func (x Demo_TstOracall_ModUgyfelRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.MOD_UGYFEL_REC_TYP" }
@@ -905,6 +1291,45 @@ func (x *Demo_TstOracall_ModUgyfelRecTyp) Scan(v any) error {
 	return nil
 }
 
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TstOracall_ModUgyfelRecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("NEM", x.GetNem())
+	add("UGYFELNEV", x.GetUgyfelnev())
+	add("SZULNEV", x.GetSzulnev())
+	add("ANYANEV", x.GetAnyanev())
+	add("SZULHELY", x.GetSzulhely())
+	if v := x.GetSzuldat(); v != nil { add("SZULDAT", v.AsTime()) }
+	add("ADOSZAM", x.GetAdoszam())
+	add("ADOAZ", x.GetAdoaz())
+	add("AHT_AZON", x.GetAhtAzon())
+	add("SZEMELYAZ", x.GetSzemelyaz())
+	if v := x.GetJogositvanyKelte(); v != nil { add("JOGOSITVANY_KELTE", v.AsTime()) }
+	add("TEL_OTTHON", x.GetTelOtthon())
+	add("TEL_MHELY", x.GetTelMhely())
+	add("TEL_MOBIL", x.GetTelMobil())
+	add("EMAIL", x.GetEmail())
+	add("TBAZON", x.GetTbazon())
+	add("VALLALKOZO", x.GetVallalkozo())
+	add("OKMANY_TIP", x.GetOkmanyTip())
+	add("OKMANYSZAM", x.GetOkmanyszam())
+	add("ADATKEZ", x.GetAdatkez())
+	add("CEGKEPVISELO_NEVE", x.GetCegkepviseloNeve())
+	add("CEGFORMA", x.GetCegforma())
+	add("CEGJEGYZEKSZAM", x.GetCegjegyzekszam())
+	add("ALLAMPOLG", x.GetAllampolg())
+	add("TART_ENG", x.GetTartEng())
+	add("PUBLIKUS", x.GetPublikus())
+	return stmts, binds
+}
+
 func (x Demo_TstOracall_NevszamRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.NEVSZAM_REC_TYP" }
 
 func (x Demo_TstOracall_NevszamRecTyp) WriteObject(o *godror.Object) error {
@@ -924,4 +1349,19 @@ func (x *Demo_TstOracall_NevszamRecTyp) Scan(v any) error {
 	if err := o.GetAttribute(&data, "ERTEK"); err != nil { return err }
 	x.Ertek = string(data.GetBytes())
 	return nil
+}
+
+// OraBinds appends the bind values and PL/SQL assignments that build this
+// record under prefix in a DECLARE block. Nested records are assigned field
+// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,
+// GODROR.md); leaf records and collections are bound as objects.
+func (x *Demo_TstOracall_NevszamRecTyp) OraBinds(prefix string, args []any) (stmts []string, binds []any) {
+	add := func(path string, v any) {
+		binds = append(binds, v)
+		stmts = append(stmts, fmt.Sprintf("%s.%s := :%d", prefix, path, len(args)+len(binds)))
+	}
+	_ = add
+	add("NEV", x.GetNev())
+	add("ERTEK", x.GetErtek())
+	return stmts, binds
 }

@@ -381,7 +381,83 @@ func (t Type) WriteOraToFrom(ctx context.Context, w io.Writer) error {
 		}
 	}
 	fmt.Fprintf(bw, "\treturn nil\n}\n")
+
+	if !t.IsColl() && t.composite() {
+		writeOraBinds(bw, msgName, t)
+	}
 	return bw.Flush()
+}
+
+// hasRecordAttr reports whether the record has a record-valued attribute. Such
+// an attribute cannot be set through ODPI-C (ORA-21602, see GODROR.md), so a
+// record that has one cannot be bound as a single object and must be assembled
+// field by field instead.
+func (t Type) hasRecordAttr() bool {
+	for _, a := range t.Arguments {
+		if s := a.Type; !s.IsColl() && !isSimpleType(s.Name) && len(s.Arguments) != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// writeOraBinds emits OraBinds, which describes how to build the record inside
+// a PL/SQL DECLARE block from individual bind values. This is the direct
+// alternative to setting record-valued attributes: no context/Execer round trip
+// is needed, because the assignments become part of the caller's own statement.
+//
+// A record-valued attribute whose own type has no record attributes is bound as
+// a single object (its WriteObject works); one that nests further is expanded
+// recursively. Collections are bound as their wrapper objects.
+func writeOraBinds(bw *bufio.Writer, msgName string, t Type) {
+	fmt.Fprintf(bw, "\n// OraBinds appends the bind values and PL/SQL assignments that build this\n")
+	fmt.Fprintf(bw, "// record under prefix in a DECLARE block. Nested records are assigned field\n")
+	fmt.Fprintf(bw, "// by field because ODPI-C cannot set a record-valued attribute (ORA-21602,\n")
+	fmt.Fprintf(bw, "// GODROR.md); leaf records and collections are bound as objects.\n")
+	fmt.Fprintf(bw, "func (x *%s) OraBinds(prefix string, args []any) (stmts []string, binds []any) {\n", msgName)
+	fmt.Fprintf(bw, "\tadd := func(path string, v any) {\n")
+	fmt.Fprintf(bw, "\t\tbinds = append(binds, v)\n")
+	fmt.Fprintf(bw, "\t\tstmts = append(stmts, fmt.Sprintf(\"%%s.%%s := :%%d\", prefix, path, len(args)+len(binds)))\n")
+	fmt.Fprintf(bw, "\t}\n\t_ = add\n")
+	for _, a := range t.Arguments {
+		goName := protoGoName(protoFieldName(a.Name))
+		s := a.Type
+		switch {
+		case isSimpleType(s.Name):
+			if isNullablePLSIntegerType(s.Name) {
+				fmt.Fprintf(bw, "\tif v := x.Get%s(); v != nil { add(%q, *v) }\n", goName, a.Name)
+			} else if s.protoType() == "google.protobuf.Timestamp" {
+				fmt.Fprintf(bw, "\tif v := x.Get%s(); v != nil { add(%q, v.AsTime()) }\n", goName, a.Name)
+			} else {
+				fmt.Fprintf(bw, "\tadd(%q, %s)\n", a.Name, s.writeObjectExpr("x.Get"+goName+"()"))
+			}
+		case s.IsColl():
+			if s.Elem == nil || s.Elem.IsColl() {
+				// Unresolved collection, or collection of collection: the
+				// generated field has no one-dimensional bindable form.
+				fmt.Fprintf(bw, "\t// %s: nested/unresolved collection, skipped\n", a.Name)
+				continue
+			}
+			fmt.Fprintf(bw, "\tif items := x.Get%s(); len(items) > 0 {\n", goName)
+			fmt.Fprintf(bw, "\t\tadd(%q, &%s{Elem: items})\n", a.Name, s.ProtoMessageName())
+			fmt.Fprintf(bw, "\t}\n")
+		default:
+			// record-valued attribute
+			if s.hasRecordAttr() {
+				fmt.Fprintf(bw, "\tif sub := x.Get%s(); sub != nil {\n", goName)
+				fmt.Fprintf(bw, "\t\tmerged := make([]any, 0, len(args)+len(binds))\n")
+				fmt.Fprintf(bw, "\t\tmerged = append(merged, args...)\n")
+				fmt.Fprintf(bw, "\t\tmerged = append(merged, binds...)\n")
+				fmt.Fprintf(bw, "\t\tsubStmts, subBinds := sub.OraBinds(prefix+%q, merged)\n", "."+a.Name)
+				fmt.Fprintf(bw, "\t\tstmts = append(stmts, subStmts...)\n")
+				fmt.Fprintf(bw, "\t\tbinds = append(binds, subBinds...)\n")
+				fmt.Fprintf(bw, "\t}\n")
+			} else {
+				fmt.Fprintf(bw, "\tif sub := x.Get%s(); sub != nil { add(%q, sub) }\n", goName, a.Name)
+			}
+		}
+	}
+	fmt.Fprintf(bw, "\treturn stmts, binds\n}\n")
 }
 
 // writeCollectionOraToFrom emits the WriteObject/Scan pair of a collection
