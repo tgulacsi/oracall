@@ -471,9 +471,19 @@ func checkNestedProtobuf(t *testing.T, ctx context.Context, types map[string]*ob
 	checkContains(t, got, "string tag = 1")
 	checkContains(t, got, outerMsg+" o = 2")
 
-	// A pure collection generates a message with the object-type option and no
-	// fields; it must not panic.
+	// A pure collection generates a wrapper message: the object-type option
+	// plus a single repeated field carrying the elements. NUM_TT is a table of
+	// NUMBER, so its element field is a repeated string annotated with the
+	// element's Oracle type.
+	checkContains(t, got, "message "+types["NUM_TT"].ProtoMessageName()+" {")
+	checkContains(t, got, "repeated string elem = 1 [(oracall_field_type) = \"NUMBER\"];")
+	// A table of records wraps its record elements.
+	checkContains(t, got, "repeated "+innerMsg+" elem = 1 [(oracall_field_type) = \""+types["REC_TAB"].Elem.OraType()+"\"];")
+	// A table of tables references the element collection's wrapper message
+	// instead of collapsing to the scalar (the one-dimension collapse is
+	// fixed; see PLAN.md 2.3a).
 	checkContains(t, got, "message "+types["NUM_TT_TT"].ProtoMessageName()+" {")
+	checkContains(t, got, "repeated "+types["NUM_TT"].ProtoMessageName()+" elem = 1 [(oracall_field_type) = \""+types["NUM_TT_TT"].Elem.OraType()+"\"];")
 	if err := types["NUM_TT"].WriteProtobufMessageType(ctx, &bytes.Buffer{}); err != nil {
 		t.Errorf("WriteProtobufMessageType(NUM_TT): %v", err)
 	}
@@ -607,12 +617,17 @@ func checkNestedService(t *testing.T, ctx context.Context, tt *objects.Types, db
 		t.Errorf("P_REC_TAB.Recs = %+v, want repeated message %s", recs, innerMsg)
 	}
 
-	// table of table: currently collapses one dimension (NUM_TT_TT -> NUM_TT
-	// -> NUMBER), so only the outer repeated survives. Documented in PLAN.md
-	// 2.3a; asserted here so a future fix updates this test.
+	// table of table: the element collection's wrapper message, so both
+	// dimensions survive (the one-dimension collapse is fixed; see PLAN.md
+	// 2.3a). This assertion replaces the old "documented collapse".
 	tabs := protoField(t, &rpc("P_NUM_TT_TT").Input, "Tabs")
-	if !tabs.Repeated || tabs.Type.Simple != "string" {
-		t.Errorf("P_NUM_TT_TT.Tabs = %+v, want the documented one-dimension collapse (repeated string)", tabs)
+	if !tabs.Repeated || tabs.Type.Simple != "" || tabs.Type.Message == nil ||
+		tabs.Type.Message.Name != types["NUM_TT"].ProtoMessageName() {
+		t.Errorf("P_NUM_TT_TT.Tabs = %+v, want repeated wrapper message %s",
+			tabs, types["NUM_TT"].ProtoMessageName())
+	}
+	if f := protoField(t, tabs.Type.Message, "Elem"); !f.Repeated || f.Type.Simple != "string" {
+		t.Errorf("NUM_TT wrapper element = %+v, want repeated string", f)
 	}
 
 	// record in record

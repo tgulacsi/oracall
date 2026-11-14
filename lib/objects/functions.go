@@ -85,6 +85,12 @@ func (A Argument) GenProto(num int) ProtoField {
 
 func (t Type) GenProto() ProtoType {
 	if t.IsColl() && t.Elem != nil {
+		if t.Elem.IsColl() {
+			// A collection of a collection references the element collection's
+			// wrapper message; collapsing further would lose a dimension (see
+			// PLAN.md 2.3a).
+			return ProtoType{Message: t.Elem.collectionMessage()}
+		}
 		return t.Elem.GenProto()
 	}
 	exts := []ProtoExtension{
@@ -102,6 +108,34 @@ func (t Type) GenProto() ProtoType {
 		msg.Fields[i] = A.GenProto(i + 1)
 	}
 	return ProtoType{Message: &msg, Extensions: exts}
+}
+
+// collectionMessage returns the wrapper message of a collection type: a
+// message with the collection's object-type option and a single repeated
+// field carrying the elements. A record element references its own message, a
+// collection element its own wrapper (recursively), a scalar element its
+// simple type.
+func (t Type) collectionMessage() *ProtoMessage {
+	elem := t.Elem
+	var elemType ProtoType
+	if elem.IsColl() {
+		elemType = ProtoType{Message: elem.collectionMessage()}
+	} else {
+		elemType = elem.GenProto()
+	}
+	return &ProtoMessage{
+		Name: t.ProtoMessageName(),
+		Extensions: []ProtoExtension{
+			{Name: protoExtendTypeName, Value: t.name(".")},
+		},
+		Fields: []ProtoField{{
+			Name:       "elem",
+			Number:     1,
+			Repeated:   true,
+			Type:       elemType,
+			Extensions: []ProtoExtension{{Name: protoExtendFieldName, Value: elem.OraType()}},
+		}},
+	}
 }
 
 func (tt *Types) NewPackage(ctx context.Context, db querier, pkg string) (Package, error) {

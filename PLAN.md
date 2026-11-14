@@ -65,6 +65,17 @@ public protobuf/gRPC service contract.
   the remaining follow-ups: collection-wrapper message generation (fixing the
   pinned table-of-table one-dimension collapse) and generated-wrapper E2E
   round-trips for the nested shapes.
+- **Phase 2.3a collection wrappers (object path)**: **done** — collection
+  types generate a wrapper message (`repeated <elem> elem = 1`), and a
+  table-of-table now keeps both dimensions (`Type.GenProto` references the
+  element collection's wrapper instead of collapsing to the scalar);
+  `TestNestedProtoCompiles` compiles the whole `ORACALL_NEST` service proto
+  with `buf`. Also fixed on the way: scalar parameters keyed as
+  `VARCHAR2(32767)` emitted an invalid `message Varchar2(32767)` — name-based
+  switches now match the base type name. Remaining for the follow-ups: the
+  generated wrapper's `WriteObject`/`Scan` bodies are still no-ops for
+  collections (real collection binding E2E), and the legacy
+  `FLAVOR_TABLE`-of-`FLAVOR_TABLE` branch is still empty.
 - Phases 2 (object implementation), 3–5: pending.
 
 ## Why
@@ -425,6 +436,18 @@ generation total over the real `DB_MMB2ABLAK` package without a database.
   (functions.proto: "cannot find BrunoOwner_OracallDeep_NumTt in this
   scope"). Defining nested-collection messages/wrappers is the same Phase 2/3
   work as the legacy-path limitation above.
+  **Update (2026-11-14, later): fixed.** Collection types now generate a
+  wrapper message — `message <Coll> { option (oracall_object_type) = "...";
+  repeated <elem> elem = 1 [(oracall_field_type) = "<element oracle type>"];
+  }` — and `Type.GenProto` references the element collection's wrapper
+  instead of collapsing to the scalar, so both dimensions of a table-of-table
+  survive (a record/scalar element keeps the existing flat `repeated` form).
+  `lib/objects/nested_proto_test.go` `TestNestedProtoCompiles` compiles the
+  whole `ORACALL_NEST` service proto with `buf`, and the wrapper messages are
+  asserted in `nested_object_test.go`. A related pre-existing wart was fixed
+  on the way: scalar parameters keyed as `VARCHAR2(32767)` were classified as
+  composite, emitting an invalid `message Varchar2(32767)`; `protoTypeName`
+  and `isSimpleType` now match the base type name (`typeBaseName`).
 - **Live-DB metadata path unchanged.** `main.go`'s catalog query and
   `resolveType`/`expandArgs` were not modified. Expanding a nested schema-level
   collection from a live catalog still needs the 2.3 metadata work (2.1, fact 2:

@@ -134,7 +134,11 @@ func (t Type) WriteProtobufMessageType(ctx context.Context, w io.Writer) error {
 			fmt.Fprintf(bw, "\t%s%s %s = %d [(oracall_field_type) = %q];\n", rule, s.protoType(), strings.ToLower(name), i, oraType)
 		}
 	} else if s := t.Elem; s != nil {
-		// fmt.Fprintf(bw, "\trepeated %s = %d;  //b %s\n", s.protoType(), 1, s.name("."))
+		// A collection type gets a wrapper message whose single repeated
+		// field carries the elements (see Type.collectionMessage).
+		for _, f := range t.collectionMessage().Fields {
+			f.Print(bw)
+		}
 	} else {
 		fmt.Fprintf(bw, "\t  //c ?%#v\n", t)
 		panic(fmt.Sprintf("%#v\n", t))
@@ -179,8 +183,19 @@ func (t Type) protoType() string {
 	panic(fmt.Errorf("protoType(%q)", t.Name))
 }
 
+// typeBaseName strips a length/precision suffix ("VARCHAR2(100)",
+// "NUMBER(12,2)") from an Oracle type name. The metadata layer keys scalar
+// parameters by their full declaration (FromParams), while the name-based
+// switches below must match the base name.
+func typeBaseName(name string) string {
+	if i := strings.IndexByte(name, '('); i >= 0 {
+		return strings.TrimRight(name[:i], " ")
+	}
+	return name
+}
+
 func isSimpleType(s string) bool {
-	switch s {
+	switch typeBaseName(s) {
 	case "XMLTYPE", "PUBLIC.XMLTYPE", "RAW", "LONG RAW", "BLOB",
 		"VARCHAR2", "CHAR", "LONG", "CLOB", "PL/SQL ROWID",
 		"BOOLEAN", "PL/SQL BOOLEAN",
@@ -194,7 +209,7 @@ func isSimpleType(s string) bool {
 	}
 }
 func (t Type) protoTypeName() string {
-	switch t.Name {
+	switch typeBaseName(t.Name) {
 	case "RAW", "LONG RAW", "BLOB":
 		return "bytes"
 	case "VARCHAR2", "CHAR", "LONG", "CLOB", "PL/SQL ROWID", "XMLTYPE", "PUBLIC.XMLTYPE":
