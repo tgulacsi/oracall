@@ -270,6 +270,10 @@ func (t Type) WriteOraToFrom(ctx context.Context, w io.Writer) error {
 	bw := bufio.NewWriter(w)
 	msgName := t.ProtoMessageName()
 
+	if t.IsColl() && t.Elem != nil {
+		return t.writeCollectionOraToFrom(bw, msgName)
+	}
+
 	// WriteObject
 	fmt.Fprintf(bw, "\nfunc (x *%s) WriteObject(o *godror.Object) error {\n\tvar data godror.Data\n", msgName)
 	for _, a := range t.Arguments {
@@ -304,6 +308,9 @@ func (t Type) WriteOraToFrom(ctx context.Context, w io.Writer) error {
 		} else if isSimpleType(s.Name) {
 			if isNullablePLSIntegerType(s.Name) {
 				fmt.Fprintf(bw, "\tif x.%s == nil { data.SetNull() } else if err := data.Set(*x.%s); err != nil { return err }\n", goName, goName)
+			} else if s.protoType() == "google.protobuf.Timestamp" {
+				// A nil *timestamppb.Timestamp is Oracle NULL, not a panic.
+				fmt.Fprintf(bw, "\tif v := x.Get%s(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }\n", goName)
 			} else {
 				fmt.Fprintf(bw, "\tif err := data.Set(%s); err != nil { return err }\n", s.writeObjectExpr("x.Get"+goName+"()"))
 			}
@@ -367,6 +374,60 @@ func (t Type) WriteOraToFrom(ctx context.Context, w io.Writer) error {
 		}
 	}
 	fmt.Fprintf(bw, "\treturn nil\n}\n")
+	return bw.Flush()
+}
+
+// writeCollectionOraToFrom emits the WriteObject/Scan pair of a collection
+// wrapper message. The wrapper holds the elements in a single repeated field
+// (Elem): scalars are appended/read as godror.Data, record/collection elements
+// as element objects of the collection's ObjectType.CollectionOf (verified
+// live for both PL/SQL records and nested collections).
+func (t Type) writeCollectionOraToFrom(bw *bufio.Writer, msgName string) error {
+	elem := t.Elem
+	const goName = "Elem"
+
+	fmt.Fprintf(bw, "\nfunc (x *%s) WriteObject(o *godror.Object) error {\n", msgName)
+	if isSimpleType(elem.Name) {
+		fmt.Fprintf(bw, "\tvar data godror.Data\n")
+	}
+	fmt.Fprintf(bw, "\tcoll := o.Collection()\n")
+	fmt.Fprintf(bw, "\tfor _, item := range x.Get%s() {\n", goName)
+	if isSimpleType(elem.Name) {
+		if isNullablePLSIntegerType(elem.Name) {
+			fmt.Fprintf(bw, "\t\tif item == nil { data.SetNull() } else if err := data.Set(*item); err != nil { return err }\n")
+		} else if elem.protoType() == "google.protobuf.Timestamp" {
+			fmt.Fprintf(bw, "\t\tif item != nil { if err := data.Set(item.AsTime()); err != nil { return err } } else { data.SetNull() }\n")
+		} else {
+			fmt.Fprintf(bw, "\t\tif err := data.Set(%s); err != nil { return err }\n", elem.writeObjectExpr("item"))
+		}
+		fmt.Fprintf(bw, "\t\tif err := coll.AppendData(&data); err != nil { return err }\n")
+	} else {
+		fmt.Fprintf(bw, "\t\tif o.ObjectType.CollectionOf == nil { return fmt.Errorf(\"CollectionOf not set for %%s\", o.ObjectType.FullName()) }\n")
+		fmt.Fprintf(bw, "\t\telemObj, err := o.ObjectType.CollectionOf.NewObject()\n")
+		fmt.Fprintf(bw, "\t\tif err != nil { return fmt.Errorf(\"NewObject %%s: %%w\", o.ObjectType.FullName(), err) }\n")
+		fmt.Fprintf(bw, "\t\tif err = item.WriteObject(elemObj); err != nil { return err }\n")
+		fmt.Fprintf(bw, "\t\tif err = coll.AppendObject(elemObj); err != nil { return err }\n")
+	}
+	fmt.Fprintf(bw, "\t}\n\treturn nil\n}\n")
+
+	fmt.Fprintf(bw, "func (x *%s) Scan(v any) error {\n\to, ok := v.(*godror.Object)\n\tif !ok { return fmt.Errorf(\"wanted Object, got %%T\", v) }\n\tvar data godror.Data\n", msgName)
+	fmt.Fprintf(bw, "\tcoll := o.Collection()\n")
+	fmt.Fprintf(bw, "\tfor i, err := coll.First(); err == nil; i, err = coll.Next(i) {\n")
+	fmt.Fprintf(bw, "\t\tif err := coll.GetItem(&data, i); err != nil { return err }\n")
+	if isSimpleType(elem.Name) {
+		if isNullablePLSIntegerType(elem.Name) {
+			fmt.Fprintf(bw, "\t\tif data.IsNull() { x.%s = append(x.%s, nil) } else { v := int32(data.GetInt64()); x.%s = append(x.%s, &v) }\n", goName, goName, goName, goName)
+		} else {
+			fmt.Fprintf(bw, "\t\tx.%s = append(x.%s, %s)\n", goName, goName, elem.dataGetter("data"))
+		}
+	} else {
+		fmt.Fprintf(bw, "\t\tif subObj := data.GetObject(); subObj != nil {\n")
+		fmt.Fprintf(bw, "\t\t\telem := new(%s)\n", elem.ProtoMessageName())
+		fmt.Fprintf(bw, "\t\t\tif err := elem.Scan(subObj); err != nil { return err }\n")
+		fmt.Fprintf(bw, "\t\t\tx.%s = append(x.%s, elem)\n", goName, goName)
+		fmt.Fprintf(bw, "\t\t}\n")
+	}
+	fmt.Fprintf(bw, "\t}\n\treturn nil\n}\n")
 	return bw.Flush()
 }
 

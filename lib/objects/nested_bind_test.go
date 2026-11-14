@@ -1,0 +1,225 @@
+// Copyright 2026 Tamás Gulácsi. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package objects_test
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/tgulacsi/oracall/lib/objects"
+)
+
+// bindTestSource is the generated package's own test: it builds the wrapper
+// values with the generated WriteObject methods, writes them into real godror
+// objects of the ORACALL_NEST collection types, scans them back with the
+// generated Scan methods and compares.
+const bindTestSource = `package %[1]s
+
+import (
+	"context"
+	"database/sql"
+	"os"
+	"reflect"
+	"testing"
+	"time"
+
+	"github.com/godror/godror"
+	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+func TestBind(t *testing.T) {
+	db, err := sql.Open("godror", os.Getenv("ORACALL_DSN"))
+	if err != nil { t.Fatal(err) }
+	defer db.Close()
+	ctx := context.Background()
+
+	roundTrip := func(t *testing.T, typeName string, want, got any) {
+		t.Helper()
+		ot, err := godror.GetObjectType(ctx, db, typeName)
+		if err != nil { t.Fatalf("GetObjectType(%%s): %%v", typeName, err) }
+		o, err := ot.NewObject()
+		if err != nil { t.Fatalf("NewObject: %%v", err) }
+		defer o.Close()
+		w := want.(interface{ WriteObject(*godror.Object) error })
+		if err := w.WriteObject(o); err != nil { t.Fatalf("WriteObject(%%s): %%v", typeName, err) }
+		g := got.(interface{ Scan(any) error })
+		if err := g.Scan(o); err != nil { t.Fatalf("Scan(%%s): %%v", typeName, err) }
+	}
+
+	t.Run("table_of_scalar", func(t *testing.T) {
+		want := &Demo_OracallNest_NumTt{Elem: []string{"1", "2", "3"}}
+		var got Demo_OracallNest_NumTt
+		roundTrip(t, "ORACALL_NEST.NUM_TT", want, &got)
+		if !reflect.DeepEqual(got.Elem, want.Elem) {
+			t.Errorf("NUM_TT round-trip = %%v, want %%v", got.Elem, want.Elem)
+		}
+	})
+
+	t.Run("table_of_table", func(t *testing.T) {
+		want := &Demo_OracallNest_NumTtTt{Elem: []*Demo_OracallNest_NumTt{
+			{Elem: []string{"4", "5"}},
+			{Elem: []string{"6"}},
+		}}
+		var got Demo_OracallNest_NumTtTt
+		roundTrip(t, "ORACALL_NEST.NUM_TT_TT", want, &got)
+		if len(got.Elem) != len(want.Elem) {
+			t.Fatalf("NUM_TT_TT round-trip has %%d inner tables, want %%d", len(got.Elem), len(want.Elem))
+		}
+		for i := range want.Elem {
+			if !reflect.DeepEqual(got.Elem[i].Elem, want.Elem[i].Elem) {
+				t.Errorf("NUM_TT_TT[%%d] = %%v, want %%v", i, got.Elem[i].Elem, want.Elem[i].Elem)
+			}
+		}
+	})
+
+	t.Run("table_of_record", func(t *testing.T) {
+		want := &Demo_OracallNest_RecTab{Elem: []*Demo_OracallNest_InnerR{
+			{Num: "7", Txt: "seven"},
+			{Num: "8", Txt: "eight", Dt: timestamppb.New(time.Date(2024, 1, 2, 5, 0, 0, 0, time.UTC))},
+		}}
+		var got Demo_OracallNest_RecTab
+		roundTrip(t, "ORACALL_NEST.REC_TAB", want, &got)
+		if len(got.Elem) != len(want.Elem) {
+			t.Fatalf("REC_TAB round-trip has %%d records, want %%d", len(got.Elem), len(want.Elem))
+		}
+		for i := range want.Elem {
+			if got.Elem[i].Num != want.Elem[i].Num || got.Elem[i].Txt != want.Elem[i].Txt {
+				t.Errorf("REC_TAB[%%d] = {%%q,%%q}, want {%%q,%%q}", i,
+					got.Elem[i].Num, got.Elem[i].Txt, want.Elem[i].Num, want.Elem[i].Txt)
+			}
+			if want.Elem[i].Dt != nil && (got.Elem[i].Dt == nil ||
+				got.Elem[i].Dt.AsTime().Unix() != want.Elem[i].Dt.AsTime().Unix()) {
+				t.Errorf("REC_TAB[%%d].Dt = %%v, want %%v", i, got.Elem[i].Dt, want.Elem[i].Dt)
+			}
+		}
+	})
+}
+`
+
+// TestNestedBindE2E generates the protobuf structs with protoc-gen-go, appends
+// the generated WriteObject/Scan converters, compiles the package and runs its
+// round-trip test against the live ORACALL_NEST collections. It proves that the
+// generated collection wrappers actually bind through godror's object API,
+// including table-of-table and collection-of-record.
+func TestNestedBindE2E(t *testing.T) {
+	dsn := os.Getenv("ORACALL_DSN")
+	if dsn == "" {
+		dsn = os.Getenv("GODROR_TEST_DSN")
+	}
+	if dsn == "" {
+		t.Skip("no DSN")
+	}
+	for _, tool := range []string{"buf"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not in PATH", tool)
+		}
+	}
+
+	db, err := sql.Open("godror", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	ctx := context.Background()
+
+	execSQLScript(t, db, nestedPackageDDL)
+	t.Cleanup(func() {
+		if _, err := db.Exec("DROP PACKAGE " + nestedPackage); err != nil {
+			t.Logf("drop %s: %v", nestedPackage, err)
+		}
+	})
+
+	tt, err := objects.NewTypes(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, err := tt.Names(ctx, nestedPackage)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dir, err := os.MkdirTemp(".", "nested_e2e_")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	pkg := filepath.Base(dir)
+
+	var proto, conv bytes.Buffer
+	proto.WriteString(`
+syntax = "proto3";
+
+package ` + pkg + `;
+option go_package = "github.com/tgulacsi/oracall/lib/objects/` + pkg + `";
+
+` + objects.ProtoImports.String() + "\n" + objects.ProtoExtends.String() + "\n")
+
+	conv.WriteString(`
+// File generated by oracall. DO NOT EDIT.
+
+package ` + pkg + `
+
+import (
+	"fmt"
+
+	"github.com/godror/godror"
+	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+var _ = (*timestamppb.Timestamp)(nil)
+
+`)
+	slices.Sort(names)
+	for _, nm := range names {
+		x, err := tt.Get(ctx, nm)
+		if err != nil {
+			t.Fatalf("%s: %v", nm, err)
+		}
+		if x.ProtoMessageName() == "" {
+			continue
+		}
+		if err := x.WriteProtobufMessageType(ctx, &proto); err != nil {
+			t.Fatalf("%s proto: %v", nm, err)
+		}
+		if err := x.WriteOraToFrom(ctx, &conv); err != nil {
+			t.Fatalf("%s converters: %v", nm, err)
+		}
+	}
+
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("nest.proto", proto.String())
+	write("nest_ora.go", conv.String())
+	write("bind_test.go", fmt.Sprintf(bindTestSource, pkg))
+	write("buf.gen.yaml", `version: v2
+plugins:
+  - local: ["go", "tool", "protoc-gen-go"]
+    out: .
+    opt:
+      - paths=source_relative
+`)
+
+	run := func(name string, args ...string) {
+		t.Helper()
+		cmd := exec.CommandContext(ctx, name, args...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s %v: %v\n%s", name, args, err, out)
+		}
+	}
+	run("buf", "generate", "nest.proto")
+	run("go", "test", ".", "-run", "TestBind", "-v", "-count=1")
+}

@@ -76,6 +76,20 @@ public protobuf/gRPC service contract.
   generated wrapper's `WriteObject`/`Scan` bodies are still no-ops for
   collections (real collection binding E2E), and the legacy
   `FLAVOR_TABLE`-of-`FLAVOR_TABLE` branch is still empty.
+- **Phase 2.3a collection binding bodies (object path)**: **done** — the
+  generated collection wrappers now have real `WriteObject`/`Scan` bodies
+  (`coll := o.Collection()`, `AppendData` for scalars,
+  `CollectionOf.NewObject` + `AppendObject` for record/collection elements,
+  `First`/`Next`/`GetItem` on the read path), matching the godror sequences
+  verified live. DATE elements/fields are nil-safe (`*timestamppb.Timestamp`
+  nil = Oracle NULL instead of a panic). `lib/objects/nested_bind_test.go`
+  `TestNestedBindE2E` proves it end-to-end: it generates the protobuf structs
+  with protoc-gen-go, appends the generated converters, compiles the package
+  and round-trips `NUM_TT` (table of scalar), `NUM_TT_TT` (table of table) and
+  `REC_TAB` (table of record, including a DATE) through real godror objects.
+  Remaining: the legacy generator's `FLAVOR_TABLE`-of-`FLAVOR_TABLE` branch is
+  still empty, and wiring the wrappers into the driver's bind interfaces
+  (`sql.Out`/`ObjectWriter`) is the Phase 3 generator integration.
 - Phases 2 (object implementation), 3–5: pending.
 
 ## Why

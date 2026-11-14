@@ -540,6 +540,29 @@ func checkNestedGo(t *testing.T, ctx context.Context, types map[string]*objects.
 		"x.O.Scan(subObj)",
 	)
 
+	// Collection wrappers: real bodies, not no-ops. The wrapper's repeated
+	// Elem field is appended into / read from the collection object.
+	numTtMsg := types["NUM_TT"].ProtoMessageName()
+	checkContains(t, got,
+		// write path: scalar elements and record/collection element objects
+		"coll := o.Collection()",
+		"if err := coll.AppendData(&data); err != nil { return err }",
+		"elemObj, err := o.ObjectType.CollectionOf.NewObject()",
+		"if err = coll.AppendObject(elemObj); err != nil { return err }",
+		// read path: iterate the collection
+		"for i, err := coll.First(); err == nil; i, err = coll.Next(i) {",
+		"if err := coll.GetItem(&data, i); err != nil { return err }",
+		"x.Elem = append(x.Elem, string(data.GetBytes()))",
+		"elem := new("+innerMsg+")",
+		"x.Elem = append(x.Elem, elem)",
+		// table of table: the element is the inner collection wrapper
+		"elem := new("+numTtMsg+")",
+	)
+	// A collection wrapper must not be generated as an empty body.
+	if strings.Contains(got, "func (x *"+numTtMsg+") WriteObject(o *godror.Object) error {\n\tvar data godror.Data\n\treturn nil\n}") {
+		t.Errorf("NUM_TT wrapper WriteObject is still a no-op")
+	}
+
 	src := `package nested
 
 import (
