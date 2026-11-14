@@ -27,6 +27,7 @@ const bindTestSource = `package %[1]s
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"os"
 	"reflect"
 	"testing"
@@ -34,6 +35,27 @@ import (
 
 	"github.com/godror/godror"
 	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+// isOracleCode reports whether err is an Oracle error with the given code.
+func isOracleCode(err error, code int) bool {
+	var coder interface{ Code() int }
+	return errors.As(err, &coder) && coder.Code() == code
+}
+
+// The generated wrappers must be directly bindable: ObjectWriter for IN and
+// ObjectScanner for OUT. Both need ObjectTypeName. ObjectTypeName and
+// WriteObject use value receivers because godror dereferences pointer
+// arguments before its interface type switch; Scan must stay on the pointer.
+var (
+	_ godror.ObjectWriter  = Demo_OracallNest_NumTt{}
+	_ godror.ObjectScanner = (*Demo_OracallNest_NumTt)(nil)
+	_ godror.ObjectWriter  = Demo_OracallNest_NumTtTt{}
+	_ godror.ObjectScanner = (*Demo_OracallNest_NumTtTt)(nil)
+	_ godror.ObjectWriter  = Demo_OracallNest_RecTab{}
+	_ godror.ObjectScanner = (*Demo_OracallNest_RecTab)(nil)
+	_ godror.ObjectWriter  = Demo_OracallNest_OuterR{}
+	_ godror.ObjectScanner = (*Demo_OracallNest_OuterR)(nil)
 )
 
 func TestBind(t *testing.T) {
@@ -100,6 +122,155 @@ func TestBind(t *testing.T) {
 				got.Elem[i].Dt.AsTime().Unix() != want.Elem[i].Dt.AsTime().Unix()) {
 				t.Errorf("REC_TAB[%%d].Dt = %%v, want %%v", i, got.Elem[i].Dt, want.Elem[i].Dt)
 			}
+		}
+	})
+}
+
+// TestDirectBind calls the fixture procedures through database/sql without any
+// hand-written object plumbing: the IN value travels through godror's
+// ObjectWriter path and the OUT destination through ObjectScanner, both driven
+// by the generated ObjectTypeName/WriteObject/Scan methods.
+func TestDirectBind(t *testing.T) {
+	db, err := sql.Open("godror", os.Getenv("ORACALL_DSN"))
+	if err != nil { t.Fatal(err) }
+	defer db.Close()
+	ctx := context.Background()
+
+	t.Run("table_of_scalar", func(t *testing.T) {
+		want := &Demo_OracallNest_NumTt{Elem: []string{"1", "2", "3"}}
+		var got Demo_OracallNest_NumTt
+		if _, err := db.ExecContext(ctx,
+			"BEGIN ORACALL_NEST.P_NUM_TT(:1, :2); END;",
+			want, sql.Out{Dest: &got},
+		); err != nil {
+			t.Fatalf("P_NUM_TT: %%v", err)
+		}
+		if !reflect.DeepEqual(got.Elem, want.Elem) {
+			t.Errorf("NUM_TT direct bind = %%v, want %%v", got.Elem, want.Elem)
+		}
+	})
+
+	t.Run("table_of_scalar_empty", func(t *testing.T) {
+		want := &Demo_OracallNest_NumTt{}
+		var got Demo_OracallNest_NumTt
+		if _, err := db.ExecContext(ctx,
+			"BEGIN ORACALL_NEST.P_NUM_TT(:1, :2); END;",
+			want, sql.Out{Dest: &got},
+		); err != nil {
+			t.Fatalf("P_NUM_TT(empty): %%v", err)
+		}
+		if len(got.Elem) != 0 {
+			t.Errorf("NUM_TT empty direct bind = %%v, want none", got.Elem)
+		}
+	})
+
+	t.Run("table_of_table", func(t *testing.T) {
+		want := &Demo_OracallNest_NumTtTt{Elem: []*Demo_OracallNest_NumTt{
+			{Elem: []string{"4", "5"}},
+			{Elem: []string{"6"}},
+		}}
+		var got Demo_OracallNest_NumTtTt
+		if _, err := db.ExecContext(ctx,
+			"BEGIN ORACALL_NEST.P_NUM_TT_TT(:1, :2); END;",
+			want, sql.Out{Dest: &got},
+		); err != nil {
+			if isOracleCode(err, 30757) {
+				// godror cannot bind a table-of-table: see GODROR.md
+				// ("nested collection element metadata / ORA-30757").
+				t.Skipf("known godror gap (ORA-30757): %%v", err)
+			}
+			t.Fatalf("P_NUM_TT_TT: %%v", err)
+		}
+		if len(got.Elem) != len(want.Elem) {
+			t.Fatalf("NUM_TT_TT direct bind has %%d inner tables, want %%d", len(got.Elem), len(want.Elem))
+		}
+		for i := range want.Elem {
+			if !reflect.DeepEqual(got.Elem[i].Elem, want.Elem[i].Elem) {
+				t.Errorf("NUM_TT_TT[%%d] = %%v, want %%v", i, got.Elem[i].Elem, want.Elem[i].Elem)
+			}
+		}
+	})
+
+	t.Run("table_of_record", func(t *testing.T) {
+		want := &Demo_OracallNest_RecTab{Elem: []*Demo_OracallNest_InnerR{
+			{Num: "7", Txt: "seven"},
+			{Num: "8", Txt: "eight", Dt: timestamppb.New(time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC))},
+		}}
+		var got Demo_OracallNest_RecTab
+		if _, err := db.ExecContext(ctx,
+			"BEGIN ORACALL_NEST.P_REC_TAB(:1, :2); END;",
+			want, sql.Out{Dest: &got},
+		); err != nil {
+			t.Fatalf("P_REC_TAB: %%v", err)
+		}
+		if len(got.Elem) != len(want.Elem) {
+			t.Fatalf("REC_TAB direct bind has %%d records, want %%d", len(got.Elem), len(want.Elem))
+		}
+		for i := range want.Elem {
+			if got.Elem[i].Num != want.Elem[i].Num || got.Elem[i].Txt != want.Elem[i].Txt {
+				t.Errorf("REC_TAB[%%d] = {%%q,%%q}, want {%%q,%%q}", i,
+					got.Elem[i].Num, got.Elem[i].Txt, want.Elem[i].Num, want.Elem[i].Txt)
+			}
+			if want.Elem[i].Dt != nil && (got.Elem[i].Dt == nil ||
+				got.Elem[i].Dt.AsTime().Unix() != want.Elem[i].Dt.AsTime().Unix()) {
+				t.Errorf("REC_TAB[%%d].Dt = %%v, want %%v", i, got.Elem[i].Dt, want.Elem[i].Dt)
+			}
+		}
+	})
+
+	t.Run("record_nested", func(t *testing.T) {
+		want := &Demo_OracallNest_OuterR{
+			Id:    "9",
+			Inner: &Demo_OracallNest_InnerR{Num: "10", Txt: "ten"},
+			Nums:  []string{"11", "12"},
+			Recs:  []*Demo_OracallNest_InnerR{{Num: "13", Txt: "thirteen"}},
+		}
+		var got Demo_OracallNest_OuterR
+		if _, err := db.ExecContext(ctx,
+			"BEGIN ORACALL_NEST.P_OUTER_R(:1, :2); END;",
+			want, sql.Out{Dest: &got},
+		); err != nil {
+			if isOracleCode(err, 21602) {
+				// ODPI-C cannot set an object-valued attribute of a PL/SQL
+				// record: see GODROR.md (ORA-21602, oracle/odpi#186).
+				t.Skipf("known godror/ODPI-C gap (ORA-21602): %%v", err)
+			}
+			t.Fatalf("P_OUTER_R: %%v", err)
+		}
+		if got.Id != want.Id || got.Inner == nil || got.Inner.Num != "10" ||
+			!reflect.DeepEqual(got.Nums, want.Nums) ||
+			len(got.Recs) != 1 || got.Recs[0].Txt != "thirteen" {
+			t.Errorf("OUTER_R direct bind = {%%q, %%v, %%v, %%v}", got.Id, got.Inner, got.Nums, got.Recs)
+		}
+	})
+
+	// The write side of a record-in-record is blocked by an ODPI-C bug
+	// (ORA-21602, GODROR.md), but the generated Scan handles the shape.
+	t.Run("record_nested_read", func(t *testing.T) {
+		var got Demo_OracallNest_OuterR
+		const qry = "DECLARE\n" +
+			"  r ORACALL_NEST.OUTER_R;\n" +
+			"BEGIN\n" +
+			"  r.id := 5;\n" +
+			"  r.inner.num := 6;\n" +
+			"  r.inner.txt := 'six';\n" +
+			"  r.nums(1) := 11;\n" +
+			"  r.nums(2) := 12;\n" +
+			"  r.recs(1).num := 13;\n" +
+			"  r.recs(1).txt := 'thirteen';\n" +
+			"  :1 := r;\n" +
+			"END;"
+		if _, err := db.ExecContext(ctx, qry, sql.Out{Dest: &got}); err != nil {
+			t.Fatalf("OUTER_R OUT: %%v", err)
+		}
+		if got.Id != "5" || got.Inner == nil || got.Inner.Num != "6" || got.Inner.Txt != "six" {
+			t.Errorf("OUTER_R scalar/record = %%v", got)
+		}
+		if !reflect.DeepEqual(got.Nums, []string{"11", "12"}) {
+			t.Errorf("OUTER_R.Nums = %%v, want [11 12]", got.Nums)
+		}
+		if len(got.Recs) != 1 || got.Recs[0].Num != "13" || got.Recs[0].Txt != "thirteen" {
+			t.Errorf("OUTER_R.Recs = %%+v, want one {13 thirteen}", got.Recs)
 		}
 	})
 }
@@ -216,10 +387,12 @@ plugins:
 		t.Helper()
 		cmd := exec.CommandContext(ctx, name, args...)
 		cmd.Dir = dir
-		if out, err := cmd.CombinedOutput(); err != nil {
+		out, err := cmd.CombinedOutput()
+		if err != nil {
 			t.Fatalf("%s %v: %v\n%s", name, args, err, out)
 		}
+		t.Logf("%s %v:\n%s", name, args, out)
 	}
 	run("buf", "generate", "nest.proto")
-	run("go", "test", ".", "-run", "TestBind", "-v", "-count=1")
+	run("go", "test", ".", "-run", "TestBind|TestDirectBind", "-v", "-count=1")
 }

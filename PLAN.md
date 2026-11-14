@@ -90,6 +90,23 @@ public protobuf/gRPC service contract.
   Remaining: the legacy generator's `FLAVOR_TABLE`-of-`FLAVOR_TABLE` branch is
   still empty, and wiring the wrappers into the driver's bind interfaces
   (`sql.Out`/`ObjectWriter`) is the Phase 3 generator integration.
+- **Phase 2.3a direct bind through godror's interfaces (object path)**: **done
+  for the shapes godror supports** — generated types now emit
+  `ObjectTypeName()` for every composite type, with `ObjectTypeName` and
+  `WriteObject` on the **value** receiver and `Scan` on the pointer (godror
+  dereferences pointer arguments before its interface type switch, see
+  [GODROR.md](GODROR.md) gap 3). `TestNestedBindE2E` asserts the interface set
+  (`godror.ObjectWriter` / `godror.ObjectScanner`) at compile time and calls the
+  fixture procedures through plain `database/sql`:
+  table-of-scalar (incl. empty) and table-of-record (incl. `DATE`) bind IN/OUT
+  with no hand-written object plumbing, and the read side works for
+  record-in-record / collection-in-record (`record_nested_read`).
+  Two shapes are blocked by godror/ODPI-C, documented with repros in
+  [GODROR.md](GODROR.md): table-of-table IN (`ORA-30757`, nested-collection
+  element metadata) and writing a record that contains a record
+  (`ORA-21602`, oracle/odpi#186; reading works). The E2E skips exactly those two
+  subtests by Oracle error code, so it will start asserting them once godror is
+  fixed.
 - Phases 2 (object implementation), 3–5: pending.
 
 ## Why
@@ -138,9 +155,9 @@ fields are simple at level 2.
 | Record of simple types (package-level `PL/SQL RECORD` or schema-level `OBJECT`) | Yes — fields bound individually; `OBJECT` uses its qualified type name |
 | Array of records whose fields are simple types (incl. schema-level collection of `OBJECT`) | Yes — one element per outer index, then fields flattened |
 | Strongly typed `REF CURSOR` output | Yes (streaming RPC) |
-| Array of array / collection of collection | Metadata: parsed as `TABLE -> TABLE -> RECORD`; binding: **no** — the `FLAVOR_TABLE`-of-`FLAVOR_TABLE` branch in `lib/plsql.go` `prepareCall` is empty, so the argument is passed through unconverted |
-| Array inside a record / record containing a collection | No |
-| Nested records / other composite-in-composite deeper than one level | No |
+| Array of array / collection of collection | Metadata: parsed as `TABLE -> TABLE -> RECORD`; legacy binding: **no** — the `FLAVOR_TABLE`-of-`FLAVOR_TABLE` branch in `lib/plsql.go` `prepareCall` is empty (the argument is passed through unconverted). Object path: client-side read/write works, but binding the value to a statement is blocked by godror (`ORA-30757`, [GODROR.md](GODROR.md) 1) |
+| Array inside a record / record containing a collection | Object path: reading works and the generated `WriteObject` can set collection-valued attributes; legacy path: no |
+| Nested records / other composite-in-composite deeper than one level | Object path: reading works; **writing** a record that contains a record is blocked by godror/ODPI-C (`ORA-21602`, [GODROR.md](GODROR.md) 2); legacy path: no |
 
 Associative arrays must be `INDEX BY BINARY_INTEGER` and are expected to be
 indexed from 1. These limits are documented in `README.md`.
@@ -462,6 +479,17 @@ generation total over the real `DB_MMB2ABLAK` package without a database.
   on the way: scalar parameters keyed as `VARCHAR2(32767)` were classified as
   composite, emitting an invalid `message Varchar2(32767)`; `protoTypeName`
   and `isSimpleType` now match the base type name (`typeBaseName`).
+  **Binding update (2026-11-14, latest).** The generated types now satisfy
+  godror's `ObjectWriter`/`ObjectScanner` (`ObjectTypeName` + value-receiver
+  `WriteObject`, pointer `Scan`) and bind directly through `database/sql`;
+  `TestNestedBindE2E` proves it for table-of-scalar (incl. empty),
+  table-of-record (`DATE` included) and the read side of record-in-record.
+  Two shapes remain blocked **by godror/ODPI-C, not by OraCall**: binding a
+  table-of-table (`ORA-30757`, broken nested-collection element metadata) and
+  writing a record that contains a record (`ORA-21602`, oracle/odpi#186).
+  Repros, root-cause pointers and suggested fixes are in
+  [GODROR.md](GODROR.md); the E2E skips exactly those error codes so it starts
+  asserting them when the driver is fixed.
 - **Live-DB metadata path unchanged.** `main.go`'s catalog query and
   `resolveType`/`expandArgs` were not modified. Expanding a nested schema-level
   collection from a live catalog still needs the 2.3 metadata work (2.1, fact 2:

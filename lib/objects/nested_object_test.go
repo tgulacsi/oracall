@@ -507,7 +507,7 @@ func checkNestedGo(t *testing.T, ctx context.Context, types map[string]*objects.
 	deepMsg := types["DEEP_R"].ProtoMessageName()
 
 	checkContains(t, got,
-		fmt.Sprintf("func (x *%s) WriteObject(o *godror.Object) error {", outerMsg),
+		fmt.Sprintf("func (x %s) WriteObject(o *godror.Object) error {", outerMsg),
 		fmt.Sprintf("func (x *%s) Scan(v any) error {", outerMsg),
 		// nested record (record in record)
 		"if sub := x.GetInner(); sub != nil {",
@@ -531,13 +531,21 @@ func checkNestedGo(t *testing.T, ctx context.Context, types map[string]*objects.
 		"x.Recs = append(x.Recs, elem)",
 	)
 	for _, msg := range []string{outerMsg, deepMsg} {
-		checkContains(t, got, fmt.Sprintf("func (x *%s) WriteObject(o *godror.Object) error {", msg))
+		checkContains(t, got, fmt.Sprintf("func (x %s) WriteObject(o *godror.Object) error {", msg))
 		checkContains(t, got, fmt.Sprintf("func (x *%s) Scan(v any) error {", msg))
 	}
 	// record in record in record
 	checkContains(t, got,
 		"x.O = new("+outerMsg+")",
 		"x.O.Scan(subObj)",
+	)
+
+	// Every composite type names its Oracle type, so the generated value
+	// satisfies godror's ObjectTypeNamer and can be bound directly.
+	checkContains(t, got,
+		"func (x "+innerMsg+") ObjectTypeName() string { return \""+types["INNER_R"].QualifiedName()+"\" }",
+		"func (x "+types["REC_TAB"].ProtoMessageName()+") ObjectTypeName() string { return \""+types["REC_TAB"].QualifiedName()+"\" }",
+		"func (x "+types["NUM_TT_TT"].ProtoMessageName()+") ObjectTypeName() string { return \""+types["NUM_TT_TT"].QualifiedName()+"\" }",
 	)
 
 	// Collection wrappers: real bodies, not no-ops. The wrapper's repeated
@@ -559,7 +567,7 @@ func checkNestedGo(t *testing.T, ctx context.Context, types map[string]*objects.
 		"elem := new("+numTtMsg+")",
 	)
 	// A collection wrapper must not be generated as an empty body.
-	if strings.Contains(got, "func (x *"+numTtMsg+") WriteObject(o *godror.Object) error {\n\tvar data godror.Data\n\treturn nil\n}") {
+	if strings.Contains(got, "func (x "+numTtMsg+") WriteObject(o *godror.Object) error {\n\tvar data godror.Data\n\treturn nil\n}") {
 		t.Errorf("NUM_TT wrapper WriteObject is still a no-op")
 	}
 

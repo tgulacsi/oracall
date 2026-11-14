@@ -13,7 +13,9 @@ import (
 var _ = (*timestamppb.Timestamp)(nil)
 
 	
-func (x *Demo_DemoObjT) WriteObject(o *godror.Object) error {
+func (x Demo_DemoObjT) ObjectTypeName() string { return "DEMO.DEMO_OBJ_T" }
+
+func (x Demo_DemoObjT) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetNum()); err != nil { return err }
 	if err := o.SetAttribute("NUM", &data); err != nil { return err }
@@ -36,7 +38,9 @@ func (x *Demo_DemoObjT) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_NestedProbe_InnerRec) WriteObject(o *godror.Object) error {
+func (x Demo_NestedProbe_InnerRec) ObjectTypeName() string { return "DEMO.NESTED_PROBE.INNER_REC" }
+
+func (x Demo_NestedProbe_InnerRec) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetA()); err != nil { return err }
 	if err := o.SetAttribute("A", &data); err != nil { return err }
@@ -55,7 +59,9 @@ func (x *Demo_NestedProbe_InnerRec) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_NestedProbe_OuterRec) WriteObject(o *godror.Object) error {
+func (x Demo_NestedProbe_OuterRec) ObjectTypeName() string { return "DEMO.NESTED_PROBE.OUTER_REC" }
+
+func (x Demo_NestedProbe_OuterRec) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if sub := x.GetX(); sub != nil {
 		attr, ok := o.ObjectType.Attributes["X"]
@@ -108,7 +114,9 @@ func (x *Demo_NestedProbe_OuterRec) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_OracallStub_SimpleRec) WriteObject(o *godror.Object) error {
+func (x Demo_OracallStub_SimpleRec) ObjectTypeName() string { return "DEMO.ORACALL_STUB.SIMPLE_REC" }
+
+func (x Demo_OracallStub_SimpleRec) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetNum()); err != nil { return err }
 	if err := o.SetAttribute("NUM", &data); err != nil { return err }
@@ -131,7 +139,9 @@ func (x *Demo_OracallStub_SimpleRec) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_PairPy) WriteObject(o *godror.Object) error {
+func (x Demo_PairPy) ObjectTypeName() string { return "DEMO.PAIR_PY" }
+
+func (x Demo_PairPy) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetKey()); err != nil { return err }
 	if err := o.SetAttribute("KEY", &data); err != nil { return err }
@@ -150,7 +160,9 @@ func (x *Demo_PairPy) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_PairPy2) WriteObject(o *godror.Object) error {
+func (x Demo_PairPy2) ObjectTypeName() string { return "DEMO.PAIR_PY2" }
+
+func (x Demo_PairPy2) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetKey()); err != nil { return err }
 	if err := o.SetAttribute("KEY", &data); err != nil { return err }
@@ -169,7 +181,9 @@ func (x *Demo_PairPy2) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_PobjPy) WriteObject(o *godror.Object) error {
+func (x Demo_PobjPy) ObjectTypeName() string { return "DEMO.POBJ_PY" }
+
+func (x Demo_PobjPy) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetId()); err != nil { return err }
 	if err := o.SetAttribute("ID", &data); err != nil { return err }
@@ -213,7 +227,9 @@ func (x *Demo_PobjPy) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TestCwoRecT) WriteObject(o *godror.Object) error {
+func (x Demo_TestCwoRecT) ObjectTypeName() string { return "DEMO.TEST_CWO_REC_T" }
+
+func (x Demo_TestCwoRecT) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetNumberpart1()); err != nil { return err }
 	if err := o.SetAttribute("NUMBERPART1", &data); err != nil { return err }
@@ -236,7 +252,9 @@ func (x *Demo_TestCwoRecT) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TestMenuRec_3C6Fc7B6) WriteObject(o *godror.Object) error {
+func (x Demo_TestMenuRec_3C6Fc7B6) ObjectTypeName() string { return "DEMO.TEST_MENU_REC_3C6FC7B6" }
+
+func (x Demo_TestMenuRec_3C6Fc7B6) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetMenudesc()); err != nil { return err }
 	if err := o.SetAttribute("MENUDESC", &data); err != nil { return err }
@@ -275,7 +293,9 @@ func (x *Demo_TestMenuRec_3C6Fc7B6) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TestPkgObj_RecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TestPkgObj_RecTyp) ObjectTypeName() string { return "DEMO.TEST_PKG_OBJ.REC_TYP" }
+
+func (x Demo_TestPkgObj_RecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetInt()); err != nil { return err }
 	if err := o.SetAttribute("INT", &data); err != nil { return err }
@@ -306,7 +326,9 @@ func (x *Demo_TestPkgObj_RecTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TestQobjTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TestQobjTyp) ObjectTypeName() string { return "DEMO.TEST_QOBJ_TYP" }
+
+func (x Demo_TestQobjTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetFVc20()); err != nil { return err }
 	if err := o.SetAttribute("F_VC20", &data); err != nil { return err }
@@ -329,7 +351,9 @@ func (x *Demo_TestQobjTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TestSubtypecloseOt) WriteObject(o *godror.Object) error {
+func (x Demo_TestSubtypecloseOt) ObjectTypeName() string { return "DEMO.TEST_SUBTYPECLOSE_OT" }
+
+func (x Demo_TestSubtypecloseOt) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetId()); err != nil { return err }
 	if err := o.SetAttribute("ID", &data); err != nil { return err }
@@ -367,7 +391,9 @@ func (x *Demo_TestSubtypecloseOt) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TestTypecloseT) WriteObject(o *godror.Object) error {
+func (x Demo_TestTypecloseT) ObjectTypeName() string { return "DEMO.TEST_TYPECLOSE_T" }
+
+func (x Demo_TestTypecloseT) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetId()); err != nil { return err }
 	if err := o.SetAttribute("ID", &data); err != nil { return err }
@@ -386,7 +412,9 @@ func (x *Demo_TestTypecloseT) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TstOracall_BonuszElozmenyRecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TstOracall_BonuszElozmenyRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.BONUSZ_ELOZMENY_REC_TYP" }
+
+func (x Demo_TstOracall_BonuszElozmenyRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetZaroBonusz()); err != nil { return err }
 	if err := o.SetAttribute("ZARO_BONUSZ", &data); err != nil { return err }
@@ -429,7 +457,9 @@ func (x *Demo_TstOracall_BonuszElozmenyRecTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TstOracall_EngedmenyRecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TstOracall_EngedmenyRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.ENGEDMENY_REC_TYP" }
+
+func (x Demo_TstOracall_EngedmenyRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if v := x.GetEngedmKezdet(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("ENGEDM_KEZDET", &data); err != nil { return err }
@@ -484,7 +514,9 @@ func (x *Demo_TstOracall_EngedmenyRecTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TstOracall_GepjarmuRecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TstOracall_GepjarmuRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.GEPJARMU_REC_TYP" }
+
+func (x Demo_TstOracall_GepjarmuRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetJelleg()); err != nil { return err }
 	if err := o.SetAttribute("JELLEG", &data); err != nil { return err }
@@ -539,7 +571,9 @@ func (x *Demo_TstOracall_GepjarmuRecTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TstOracall_HibaRecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TstOracall_HibaRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.HIBA_REC_TYP" }
+
+func (x Demo_TstOracall_HibaRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetHibaszam()); err != nil { return err }
 	if err := o.SetAttribute("HIBASZAM", &data); err != nil { return err }
@@ -558,7 +592,9 @@ func (x *Demo_TstOracall_HibaRecTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TstOracall_KotvenyGfbRecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TstOracall_KotvenyGfbRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.KOTVENY_GFB_REC_TYP" }
+
+func (x Demo_TstOracall_KotvenyGfbRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetBmTipus()); err != nil { return err }
 	if err := o.SetAttribute("BM_TIPUS", &data); err != nil { return err }
@@ -577,7 +613,9 @@ func (x *Demo_TstOracall_KotvenyGfbRecTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TstOracall_KotvenyRecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TstOracall_KotvenyRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.KOTVENY_REC_TYP" }
+
+func (x Demo_TstOracall_KotvenyRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetDijkod()); err != nil { return err }
 	if err := o.SetAttribute("DIJKOD", &data); err != nil { return err }
@@ -652,7 +690,9 @@ func (x *Demo_TstOracall_KotvenyRecTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TstOracall_MixRecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TstOracall_MixRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.MIX_REC_TYP" }
+
+func (x Demo_TstOracall_MixRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetNum()); err != nil { return err }
 	if err := o.SetAttribute("NUM", &data); err != nil { return err }
@@ -675,7 +715,9 @@ func (x *Demo_TstOracall_MixRecTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TstOracall_ModCimRecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TstOracall_ModCimRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.MOD_CIM_REC_TYP" }
+
+func (x Demo_TstOracall_ModCimRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetKtid()); err != nil { return err }
 	if err := o.SetAttribute("KTID", &data); err != nil { return err }
@@ -746,7 +788,9 @@ func (x *Demo_TstOracall_ModCimRecTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TstOracall_ModUgyfelRecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TstOracall_ModUgyfelRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.MOD_UGYFEL_REC_TYP" }
+
+func (x Demo_TstOracall_ModUgyfelRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetNem()); err != nil { return err }
 	if err := o.SetAttribute("NEM", &data); err != nil { return err }
@@ -861,7 +905,9 @@ func (x *Demo_TstOracall_ModUgyfelRecTyp) Scan(v any) error {
 	return nil
 }
 
-func (x *Demo_TstOracall_NevszamRecTyp) WriteObject(o *godror.Object) error {
+func (x Demo_TstOracall_NevszamRecTyp) ObjectTypeName() string { return "DEMO.TST_ORACALL.NEVSZAM_REC_TYP" }
+
+func (x Demo_TstOracall_NevszamRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetNev()); err != nil { return err }
 	if err := o.SetAttribute("NEV", &data); err != nil { return err }

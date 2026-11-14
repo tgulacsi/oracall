@@ -1,0 +1,319 @@
+# Missing / broken godror features found while binding Oracle Objects
+
+Observed on 2026-11-14 with the pinned module
+
+    github.com/godror/godror v0.51.6-0.20261108103743-d5815217c841
+
+against Oracle Database Free 23 (`FREEPDB1`, schema `DEMO`). Line numbers refer
+to that module version. Every item below was reproduced with the fixture in
+[Appendix: fixture](#appendix-fixture); nothing here is inferred from docs.
+
+Context: OraCall generates Go types that implement godror's object interfaces so
+that PL/SQL records/collections can be bound directly instead of through the
+flattening PL/SQL shim. The "works" items are already exercised by
+`lib/objects/nested_bind_test.go` (`TestNestedBindE2E`).
+
+## Summary
+
+| # | Symptom | Impact | Severity |
+| - | --- | --- | --- |
+| 1 | Table-of-table (collection of collection) cannot be bound: `ORA-30757` | Nested collections unusable as arguments | High |
+| 2 | Object-valued attribute of a PL/SQL `RECORD` cannot be set: `ORA-21602` | Any record containing a record cannot be written | High |
+| 3 | Pointer args are dereferenced before interface dispatch | `ObjectWriter`/`ObjectScanner`/`driver.Valuer` must use value receivers | Medium (footgun) |
+| 4 | Untyped `*godror.Object` as OUT destination fails `DPI-1021` | Confusing error; needs `ObjectScanner` or a pre-typed object | Low |
+| 5 | No index-preserving API for associative arrays | Sparse/non-1 indexes cannot round-trip | Medium |
+
+## 1. Table-of-table cannot be bound (ORA-30757)
+
+**Symptom.** A client-built value of `NUM_TT_TT` (`TABLE OF NUM_TT INDEX BY
+PLS_INTEGER`) can be built and read back entirely client-side, but as soon as it
+is bound to a statement the call fails:
+
+    P_NUM_TT_TT: ORA-30757: cannot access type information
+
+The same happens whether the IN value is passed as `*godror.Object`,
+`godror.ObjectCollection{Object: o}`, or through an `ObjectWriter`. A
+single-level collection (`NUM_TT`) and a table of records (`REC_TAB`) bind fine on
+the same connection, with the same call style.
+
+**Repro.**
+
+```go
+ttOT, _ := godror.GetObjectType(ctx, db, "DEMO.ORACALL_NEST.NUM_TT_TT")
+outer, _ := ttOT.NewObject()
+inner, _ := ttOT.CollectionOf.NewObject()   // NUM_TT
+var d godror.Data
+d.Set(int64(11)); inner.Collection().AppendData(&d)
+d.Set(int64(22)); inner.Collection().AppendData(&d)
+outer.Collection().AppendObject(inner)
+
+// any of these fails:
+_, err := db.ExecContext(ctx, "BEGIN ORACALL_NEST.P_NUM_TT_TT(:1, :2); END;",
+    outer, sql.Out{Dest: outTypedObject})          // ORA-30757
+_, err  = db.ExecContext(ctx, "BEGIN ORACALL_NEST.P_NUM_TT_TT(:1, :2); END;",
+    godror.ObjectCollection{Object: outer}, sql.Out{Dest: outTypedObject}) // ORA-30757
+```
+
+**Suspicious metadata (probable root cause).** The element type of the *inner*
+collection is wrong. On this fixture:
+
+```go
+ttOT.FullName()                            // DEMO.ORACALL_NEST.NUM_TT_TT
+ttOT.CollectionOf.FullName()               // DEMO.ORACALL_NEST.NUM_TT     (ok)
+ttOT.CollectionOf.CollectionOf.FullName()  // DEMO.NUM_TT                  (wrong: scalar element)
+```
+
+`NUM_TT`'s element is `NUMBER`, so the third line should be a scalar type, not
+an `OBJECT` named after the parent. The name is copied in `ObjectType.init`
+(`obj.go`, ~1330):
+
+```go
+if t.CollectionOf, err = objectTypeFromDataTypeInfo(t.drv, info.elementTypeInfo, cache); err != nil {
+    return err
+}
+if t.CollectionOf.Name == "" {
+    t.CollectionOf.Schema = t.Schema
+    t.CollectionOf.Name = t.Name     // <- non-object element inherits parent name
+}
+```
+
+`objectTypeFromDataTypeInfo` / `ObjectType.fromDataTypeInfo` (`obj.go`,
+~1400-1445) only fill `Schema`/`Name`/`PackageName` from `dpiObjectType_getInfo`
+when `typ.objectType != nil`; for scalar element type info the handle is nil, so
+`init` returns early (`if d == nil { return nil }`) and the element is left with
+an empty name, which the caller then overwrites with the parent's.
+
+Also note that godror's own `z_plsql_types_test.go` skips ORA-30757 in the
+`Table IN` / `Table OUT` subtests (`~650` and `~699`), so this error class is
+already known to affect table binds.
+
+**Suggested fix.** Build element `ObjectType`s from `dpiDataTypeInfo` without
+inventing a name: keep the scalar type identity (`OracleTypeNum`,
+`NativeTypeNum`) and leave `Schema`/`Name` empty, or resolve object-typed
+elements through `dpiConn_getObjectType` with the element's full
+(`schema/package/name`) identity. Then test a collection-of-collection IN and OUT
+against a package-level `TYPE num_tt_tt IS TABLE OF num_tt INDEX BY PLS_INTEGER`.
+
+**Workaround in OraCall.** None. `TestNestedBindE2E/TestDirectBind/table_of_table`
+skips ORA-30757 and points here; client-side `WriteObject`/`Scan` of nested
+collections is covered by `TestBind/table_of_table`.
+
+## 2. Object-valued attribute of a PL/SQL RECORD cannot be set (ORA-21602)
+
+**Symptom.** Writing a record that contains another record fails at the parent
+attribute:
+
+    SetAttribute INNER: dpiObject_setAttributeValue NativeTypeNum=3009
+      ObjectType=DEMO.ORACALL_NEST.INNER_R
+      typeInfo={oracleTypeNum:2023 defaultNativeTypeNum:3009 ociTypeCode:250 ...}:
+      ORA-21602: OCI-21602: operation does not support the specified typecode
+
+**What works on the same connection/fixture:**
+
+- scalar attributes of a PL/SQL `RECORD` (`o.SetAttribute("ID", &d)`),
+- collection-valued attributes of a record, both `NUMS num_tt` and
+  `RECS rec_tab` (build with `attr.ObjectType.NewCollection()`, then
+  `data.SetObject(coll.Object)`),
+- **reading** the same nested record attribute (`GetAttribute` →
+  `data.GetObject()` → sub-attributes),
+- **writing** a nested attribute when both types are schema-level SQL `OBJECT`s
+  (`CREATE TYPE zzprobe_outer AS OBJECT (id NUMBER, inner zzprobe_inner)`),
+- and the existing godror helper `godror.SetAttribute(ctx, ex, obj, name, data)`
+  for the same PL/SQL-record case.
+
+So the failure is specific to setting an attribute whose type is a
+package-level PL/SQL `RECORD`; it is the ODPI-C issue referenced by godror's own
+workaround (`obj.go`, ~1490):
+
+```go
+// SetAttribute sets an object's attribute, evading ORA-21602
+// https://github.com/oracle/odpi/issues/186
+func SetAttribute(ctx context.Context, ex Execer, obj *Object, name string, data *Data) error {
+    ...
+    if errors.As(err, &ec) && ec.Code() == 21602 {
+        val = data.GetObject()
+        qry = `DECLARE
+  v_obj %s := :1;
+BEGIN
+  v_obj.%s := :2;
+  :3 := v_obj;
+END;`
+    ...
+    obj.ExecContext(ctx, qry, obj, val, sql.Out{Dest: obj})
+}
+```
+
+**Missing feature.** The workaround needs a `context.Context` and an `Execer`
+(the connection), but the interface godror calls is
+
+```go
+type ObjectWriter interface {
+    ObjectTypeNamer
+    WriteObject(*Object) error
+}
+```
+
+so generated writers cannot reach either. A writer that needs the workaround
+therefore has no supported way to produce a bindable value.
+
+**Suggested fix.** Add a context/connection-aware writer and dispatch to it from
+`statement.dataSetObject` (which already has both `ctx` and `stmt.conn`), e.g.
+
+```go
+type ObjectWriterContext interface {          // name TBD
+    ObjectTypeNamer
+    WriteObjectContext(context.Context, *Object) error
+}
+```
+
+with a fallback to `ObjectWriter`. Optionally provide
+`func (O *Object) SetAttributeContext(ctx context.Context, ex Execer, name string, data *Data) error`
+so writers can use the existing DECLARE-block workaround without a separate
+`godror.SetAttribute` call per attribute. This would make every nested record
+shape bindable and remove the need for value receivers in generated code that
+uses it.
+
+**Workaround in OraCall.** None for IN; OUT/`Scan` works.
+`TestNestedBindE2E/TestDirectBind/record_nested` skips ORA-21602 and points
+here; `record_nested_read` verifies the read side.
+
+## 3. Pointer arguments are dereferenced before interface dispatch
+
+`statement.bindVarTypeSwitch` (`stmt.go`, ~1277) dereferences any pointer
+argument except a short allowlist, *before* the type switch that recognises
+`ObjectWriter`, `ObjectScanner` and `driver.Valuer`:
+
+```go
+switch value.(type) {
+case *driver.Rows, *Object, *timestamppb.Timestamp, *Vector, []*Vector:
+default:
+    if rv := reflect.ValueOf(value); rv.Kind() == reflect.Pointer {
+        ...
+        value = rv.Elem().Interface()   // *T becomes T here
+    }
+}
+```
+
+Consequences:
+
+- A type whose `ObjectTypeName`/`WriteObject` are declared on `*T` no longer
+  matches `ObjectWriter` after the dereference; the bind fails with
+  `bindVarTypeSwitch(*T): unknown type` (the error prints the dereferenced
+  value).
+- To bind directly, generated types must implement `ObjectTypeName` and
+  `WriteObject` on the **value** receiver, while `Scan` stays on the pointer
+  (`ObjectScanner` is satisfied by `*T`). godror's own test types follow this
+  split (`z_plsql_types_test.go`, `MyRecord`), but it is not documented.
+
+**Suggested fix.** Check `driver.Valuer`, `ObjectWriter` and `ObjectScanner`
+before dereferencing (or add them to the allowlist), so `*T` and `T` behave the
+same. At minimum, document the receiver requirement on `ObjectWriter`.
+
+**Workaround in OraCall.** `lib/objects` emits
+`func (x T) ObjectTypeName() string`, `func (x T) WriteObject(*godror.Object) error`
+and `func (x *T) Scan(any) error`; the E2E pins the interface set with
+compile-time assertions.
+
+## 4. Untyped `*godror.Object` OUT destination fails with DPI-1021
+
+Binding an OUT destination that is a bare `new(godror.Object)` gives
+
+    newVar(typ=0, natTyp=0, sliceLen=1, bufSize=0):
+      ORA-00000: DPI-1021: Oracle type 0 is invalid
+
+because the destination carries no type information. This is easy to hit when a
+caller mirrors the `ObjectWriter` IN path with a symmetric `*Object` OUT path.
+
+**Suggested fix.** Either resolve the bind's oracle type from the statement's
+metadata for `*Object` destinations, or return an explanatory error such as
+"create it with ObjectType.NewObject or use an ObjectScanner".
+
+**Workaround in OraCall.** OUT values implement `ObjectScanner`
+(`Scan(any)` + `ObjectTypeName`), which works for records, single-level
+collections and table-of-record; a pre-typed `ot.NewObject()` also works.
+
+## 5. No index-preserving API for associative arrays
+
+`ObjectCollection.AppendData` / `AppendObject` append sequentially, and
+`First`/`Next`/`GetItem` iterate positions only; there is no API to read or set
+the **key** of an `INDEX BY PLS_INTEGER`/`BINARY_INTEGER` associative array.
+Round-tripping a sparse or non-1-indexed array (e.g. `t(5) := ...; t(9) := ...`)
+silently packs it to positions 1..n. Oracle allows arbitrary integer keys, so
+this is a real semantic loss, not just cosmetics.
+
+**Suggested fix.** Add `AppendDataAt(key int, data *Data)` /
+`SetItemData(key, data)` / `GetItemIndex(pos) (key int, err error)`, or an
+iteration API that returns `(key, data)`.
+
+**Workaround in OraCall.** Documented limitation (PLAN.md §2.3a); object-path
+binding appends in order and does not preserve keys.
+
+## Verified-working godror behaviour (for contrast)
+
+All of the following were exercised live by `TestNestedBindE2E` and the probes
+behind this note:
+
+- `godror.GetObjectType(ctx, db, "OWNER.PACKAGE.TYPE")` for package-level
+  `RECORD` and collection types, with `ObjectType.FullName()` including the
+  package (`DEMO.ORACALL_NEST.NUM_TT`).
+- Direct IN binding through `ObjectWriter`, and direct OUT binding through
+  `sql.Out{Dest: &v}` with `ObjectScanner`: table of scalar (including empty),
+  table of record (including `DATE` → `*timestamppb.Timestamp`), record of
+  scalars.
+- Client-side `WriteObject`/`Scan` of a table-of-table (`[[11,22],[33]]`) and of
+  a table of records, with `CollectionOf.NewObject()` + `AppendObject` and
+  `First`/`Next`/`GetItem`.
+- Setting scalar- and collection-valued attributes of a package-level PL/SQL
+  record via `attr.ObjectType.NewCollection()` + `data.SetObject(coll.Object)`.
+- Reading nested records/collections produced by the server (anonymous PL/SQL
+  `:1 := r`).
+- `godror.SetAttribute(ctx, ex, obj, name, data)` as the ORA-21602 workaround
+  (requires an `Execer`; see gap 2).
+
+## Appendix: fixture
+
+```sql
+CREATE OR REPLACE PACKAGE ORACALL_NEST AS
+  TYPE num_tt IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
+
+  TYPE inner_r IS RECORD (
+    num NUMBER,
+    txt VARCHAR2(100),
+    dt  DATE
+  );
+  TYPE rec_tab IS TABLE OF inner_r INDEX BY PLS_INTEGER;
+
+  TYPE outer_r IS RECORD (
+    id    NUMBER,
+    inner inner_r,
+    nums  num_tt,
+    recs  rec_tab
+  );
+  TYPE deep_r IS RECORD (
+    tag VARCHAR2(10),
+    o   outer_r
+  );
+
+  TYPE num_tt_tt IS TABLE OF num_tt INDEX BY PLS_INTEGER;
+  TYPE outer_tab IS TABLE OF outer_r INDEX BY PLS_INTEGER;
+
+  PROCEDURE p_scalar(num IN NUMBER, outnum OUT NUMBER);
+  PROCEDURE p_num_tt(nums IN num_tt, outnums OUT num_tt);
+  PROCEDURE p_inner_r(rec IN inner_r, txt OUT VARCHAR2);
+  PROCEDURE p_rec_tab(recs IN rec_tab, outrecs OUT rec_tab);
+  PROCEDURE p_num_tt_tt(tabs IN num_tt_tt, outtabs OUT num_tt_tt);
+  PROCEDURE p_outer_r(rec IN outer_r, outr OUT outer_r);
+  PROCEDURE p_deep_r(rec IN deep_r, outr OUT deep_r);
+END ORACALL_NEST;
+/
+```
+
+The full body (each procedure assigns its IN parameter to its OUT parameter)
+lives in `lib/objects/nested_object_test.go` (`nestedPackageDDL`).
+
+Schema-level nested-object probe used for gap 2:
+
+```sql
+CREATE OR REPLACE TYPE ZZPROBE_INNER AS OBJECT (num NUMBER, txt VARCHAR2(10));
+CREATE OR REPLACE TYPE ZZPROBE_OUTER AS OBJECT (id NUMBER, inner ZZPROBE_INNER);
+```

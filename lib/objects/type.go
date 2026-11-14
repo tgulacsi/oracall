@@ -270,12 +270,19 @@ func (t Type) WriteOraToFrom(ctx context.Context, w io.Writer) error {
 	bw := bufio.NewWriter(w)
 	msgName := t.ProtoMessageName()
 
+	// godror's ObjectWriter/ObjectScanner both require ObjectTypeName, which is
+	// what lets a generated value be bound directly (IN) or as an sql.Out
+	// destination (OUT) without hand-written object plumbing.
+	if name := t.ObjectTypeName(); name != "" {
+		fmt.Fprintf(bw, "\nfunc (x %s) ObjectTypeName() string { return %q }\n", msgName, name)
+	}
+
 	if t.IsColl() && t.Elem != nil {
 		return t.writeCollectionOraToFrom(bw, msgName)
 	}
 
 	// WriteObject
-	fmt.Fprintf(bw, "\nfunc (x *%s) WriteObject(o *godror.Object) error {\n\tvar data godror.Data\n", msgName)
+	fmt.Fprintf(bw, "\nfunc (x %s) WriteObject(o *godror.Object) error {\n\tvar data godror.Data\n", msgName)
 	for _, a := range t.Arguments {
 		goName := protoGoName(protoFieldName(a.Name))
 		s := a.Type
@@ -386,7 +393,7 @@ func (t Type) writeCollectionOraToFrom(bw *bufio.Writer, msgName string) error {
 	elem := t.Elem
 	const goName = "Elem"
 
-	fmt.Fprintf(bw, "\nfunc (x *%s) WriteObject(o *godror.Object) error {\n", msgName)
+	fmt.Fprintf(bw, "\nfunc (x %s) WriteObject(o *godror.Object) error {\n", msgName)
 	if isSimpleType(elem.Name) {
 		fmt.Fprintf(bw, "\tvar data godror.Data\n")
 	}
