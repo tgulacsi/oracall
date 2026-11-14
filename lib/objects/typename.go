@@ -66,6 +66,33 @@ func (t *Type) QualifiedName() string {
 	return strings.Join(parts, ".")
 }
 
+// ObjectTypeName returns the fully qualified Oracle type name that godror's
+// object API (godror.GetObjectType) can resolve: OWNER.PACKAGE.TYPE for a
+// package-level PL/SQL type, OWNER.TYPE for a schema-level SQL type. The
+// qualified name is mandatory — the unqualified name fails with ORA-22303.
+// Simple types are bound directly and have no object type name; "" is
+// returned for them.
+func (t *Type) ObjectTypeName() string {
+	if t == nil || t.ShapeOf() == ShapeSimple {
+		return ""
+	}
+	return t.QualifiedName()
+}
+
+// IsAssociative reports whether t is a PL/SQL index-by (associative) table.
+// The object API's collection writes are append-only, so associative-array
+// keys are NOT preserved (see PLAN.md, index semantics).
+func (t *Type) IsAssociative() bool {
+	return t != nil && t.IndexBy != ""
+}
+
+// HasIntegerIndex reports whether t's INDEX BY type is integer-backed
+// (BINARY_INTEGER, PLS_INTEGER, ...). INDEX BY VARCHAR2 and other non-integer
+// indexes are not supported.
+func (t *Type) HasIntegerIndex() bool {
+	return t == nil || t.IndexBy == "" || strings.Contains(t.IndexBy, "INTEGER")
+}
+
 // GoTypeNameFromQualified derives a stable, exported Go identifier from a
 // qualified Oracle type name, e.g. "BRUNO.PKG.REC_TYP" -> "BrunoPkgRecTyp".
 func GoTypeNameFromQualified(qname string) string {
@@ -180,6 +207,47 @@ func validateShape(t *Type, path string) error {
 		default:
 			return fmt.Errorf("%s: unsupported collection element type %q", path, t.Elem.Name)
 		}
+	default:
+		return fmt.Errorf("%s: unsupported/unknown type shape (%q)", path, t.Name)
+	}
+}
+
+// ValidateObjectShape checks that t can be bound through the godror object
+// API. Unlike ValidateShape (the legacy flattened-shim surface, which rejects
+// nesting), the object path newly enables nested shapes: array of array,
+// collection inside a record, and nested records are all allowed here. Clear
+// errors are returned for what it cannot bind: unresolved field/element
+// types and associative arrays whose INDEX BY type is not integer-backed
+// (INDEX BY VARCHAR2 is out of scope).
+func (t *Type) ValidateObjectShape() error {
+	if t == nil {
+		return fmt.Errorf("nil type")
+	}
+	return validateObjectShape(t, t.QualifiedName())
+}
+
+func validateObjectShape(t *Type, path string) error {
+	switch t.ShapeOf() {
+	case ShapeSimple:
+		return nil
+	case ShapeRecord:
+		for _, a := range t.Arguments {
+			if a.Type == nil {
+				return fmt.Errorf("%s.%s: unresolved record field type", path, a.Name)
+			}
+			if err := validateObjectShape(a.Type, path+"."+a.Name); err != nil {
+				return err
+			}
+		}
+		return nil
+	case ShapeCollection:
+		if t.Elem == nil {
+			return fmt.Errorf("%s: collection has no element type", path)
+		}
+		if !t.HasIntegerIndex() {
+			return fmt.Errorf("%s: associative array INDEX BY %s is not supported", path, t.IndexBy)
+		}
+		return validateObjectShape(t.Elem, path+"[]")
 	default:
 		return fmt.Errorf("%s: unsupported/unknown type shape (%q)", path, t.Name)
 	}

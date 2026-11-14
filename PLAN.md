@@ -42,6 +42,17 @@ public protobuf/gRPC service contract.
   goes through the legacy shim (see
   [2.3a](#23a-early-increment-oracle-free-fixture-and-object-parsing)). True
   object binding remains Phase 2/3 work.
+- **Phase 2.3.1 metadata layer (object path, Oracle-free part)**: **done** —
+  `lib/objects` `Type.ObjectTypeName()` exposes the single qualified name
+  godror resolves (`OWNER.PACKAGE.TYPE` for package-level, `OWNER.TYPE` for
+  schema-level types); `Type.IsAssociative()` / `Type.HasIntegerIndex()` carry
+  the index type and reject `INDEX BY VARCHAR2` (the `Types.get` check was
+  refactored onto `HasIntegerIndex`); `Type.ValidateObjectShape()` validates
+  the object-path surface, where nesting (array of array, collection in
+  record, nested records) is allowed — unlike the legacy `ValidateShape`.
+  Unit tests: `lib/objects/typename_test.go` (`TestObjectTypeName`,
+  `TestIndexSemantics`, `TestValidateObjectShape`, `TestObjectPathTypeMapping`).
+  Catalog resolution against a live dictionary still needs a DSN.
 - Phases 2 (object implementation), 3–5: pending.
 
 ## Why
@@ -281,6 +292,14 @@ tags rather than bespoke accessors.
      collection-in-record become representable;
    - reuse the Phase 1 `Type.QualifiedName()` / `TypeRegistry` work so a
      shared type is generated once and Go names stay stable.
+
+   Status (2026-11-14): the Oracle-free parts are done — `ObjectTypeName()`,
+   `IsAssociative()`/`HasIntegerIndex()` (with the `Types.get` index check
+   refactored onto it) and `ValidateObjectShape()` (nesting allowed,
+   non-integer INDEX BY rejected) with unit tests in
+   `lib/objects/typename_test.go`. Recursive catalog resolution already
+   exists in `Types.get` (it recurses into unresolved elements/fields);
+   verifying it against a live dictionary still needs a DSN.
 2. **Argument metadata (`main.go` `parseDB`).**
    - Resolve composite arguments from `USER_ARGUMENTS` **plus** the
      `USER_PLSQL_*` views instead of expecting nested rows in `USER_ARGUMENTS`

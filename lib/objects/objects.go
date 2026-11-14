@@ -570,7 +570,7 @@ SELECT 'T' AS orig, B.column_id AS attr_no, B.column_name, B.data_type_owner, B.
 			if collType != "" && t.CollType == "" {
 				t.CollType = collType
 			}
-			if t.CollType != "" && s.IndexBy != "" && !strings.Contains(s.IndexBy, "INTEGER") {
+			if t.CollType != "" && s.IndexBy != "" && !s.HasIntegerIndex() {
 				logger.Warn("unsupported", "indexBy", s.IndexBy, "of", t)
 				errs = append(errs, fmt.Errorf("%s[%s]: %w", t, s.IndexBy, ErrNotSupported))
 				continue
