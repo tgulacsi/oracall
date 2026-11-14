@@ -405,6 +405,14 @@ generation total over the real `DB_MMB2ABLAK` package without a database.
   collection-of-collection. It is intentionally deferred to the object-binding
   work in 2.3/Phase 3; the test only asserts that generation succeeds and emits
   syntactically valid PL/SQL/proto.
+- **Live-DB finding (object-path counterpart).** With the fixed expansion, the
+  live schema's `ORACALL_DEEP.NUM_TT_TT` (a schema-level collection of
+  collections) expands correctly — which exposed the same gap in the object
+  path: `lib/objects`' protobuf generation emits `repeated <Elem> <field>` for
+  a collection-of-collections without defining the element-collection message
+  (functions.proto: "cannot find BrunoOwner_OracallDeep_NumTt in this
+  scope"). Defining nested-collection messages/wrappers is the same Phase 2/3
+  work as the legacy-path limitation above.
 - **Live-DB metadata path unchanged.** `main.go`'s catalog query and
   `resolveType`/`expandArgs` were not modified. Expanding a nested schema-level
   collection from a live catalog still needs the 2.3 metadata work (2.1, fact 2:
