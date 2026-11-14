@@ -19,7 +19,7 @@ func (x *Demo_DemoObjT) WriteObject(o *godror.Object) error {
 	if err := o.SetAttribute("NUM", &data); err != nil { return err }
 	if err := data.Set(x.GetTxt()); err != nil { return err }
 	if err := o.SetAttribute("TXT", &data); err != nil { return err }
-	if err := data.Set(x.GetDt().AsTime()); err != nil { return err }
+	if v := x.GetDt(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("DT", &data); err != nil { return err }
 	return nil
 }
@@ -114,7 +114,7 @@ func (x *Demo_OracallStub_SimpleRec) WriteObject(o *godror.Object) error {
 	if err := o.SetAttribute("NUM", &data); err != nil { return err }
 	if err := data.Set(x.GetTxt()); err != nil { return err }
 	if err := o.SetAttribute("TXT", &data); err != nil { return err }
-	if err := data.Set(x.GetDt().AsTime()); err != nil { return err }
+	if v := x.GetDt(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("DT", &data); err != nil { return err }
 	return nil
 }
@@ -285,7 +285,7 @@ func (x *Demo_TestPkgObj_RecTyp) WriteObject(o *godror.Object) error {
 	if err := o.SetAttribute("VC", &data); err != nil { return err }
 	if err := data.Set(x.GetC()); err != nil { return err }
 	if err := o.SetAttribute("C", &data); err != nil { return err }
-	if err := data.Set(x.GetDt().AsTime()); err != nil { return err }
+	if v := x.GetDt(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("DT", &data); err != nil { return err }
 	return nil
 }
@@ -312,7 +312,7 @@ func (x *Demo_TestQobjTyp) WriteObject(o *godror.Object) error {
 	if err := o.SetAttribute("F_VC20", &data); err != nil { return err }
 	if err := data.Set(x.GetFNum()); err != nil { return err }
 	if err := o.SetAttribute("F_NUM", &data); err != nil { return err }
-	if err := data.Set(x.GetFDt().AsTime()); err != nil { return err }
+	if v := x.GetFDt(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("F_DT", &data); err != nil { return err }
 	return nil
 }
@@ -400,9 +400,9 @@ func (x *Demo_TstOracall_BonuszElozmenyRecTyp) WriteObject(o *godror.Object) err
 	if err := o.SetAttribute("KOTVENYSZAM", &data); err != nil { return err }
 	if err := data.Set(x.GetTorlesOka()); err != nil { return err }
 	if err := o.SetAttribute("TORLES_OKA", &data); err != nil { return err }
-	if err := data.Set(x.GetSzerkot().AsTime()); err != nil { return err }
+	if v := x.GetSzerkot(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("SZERKOT", &data); err != nil { return err }
-	if err := data.Set(x.GetSzervege().AsTime()); err != nil { return err }
+	if v := x.GetSzervege(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("SZERVEGE", &data); err != nil { return err }
 	return nil
 }
@@ -431,9 +431,9 @@ func (x *Demo_TstOracall_BonuszElozmenyRecTyp) Scan(v any) error {
 
 func (x *Demo_TstOracall_EngedmenyRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
-	if err := data.Set(x.GetEngedmKezdet().AsTime()); err != nil { return err }
+	if v := x.GetEngedmKezdet(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("ENGEDM_KEZDET", &data); err != nil { return err }
-	if err := data.Set(x.GetEngedmVeg().AsTime()); err != nil { return err }
+	if v := x.GetEngedmVeg(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("ENGEDM_VEG", &data); err != nil { return err }
 	if err := data.Set(x.GetVagyontargy()); err != nil { return err }
 	if err := o.SetAttribute("VAGYONTARGY", &data); err != nil { return err }
@@ -504,7 +504,7 @@ func (x *Demo_TstOracall_GepjarmuRecTyp) WriteObject(o *godror.Object) error {
 	if err := o.SetAttribute("GYARTEV", &data); err != nil { return err }
 	if err := data.Set(x.GetGyartmany()); err != nil { return err }
 	if err := o.SetAttribute("GYARTMANY", &data); err != nil { return err }
-	if err := data.Set(x.GetTulajdonIdo().AsTime()); err != nil { return err }
+	if v := x.GetTulajdonIdo(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("TULAJDON_IDO", &data); err != nil { return err }
 	if err := data.Set(x.GetTulajdonVisz()); err != nil { return err }
 	if err := o.SetAttribute("TULAJDON_VISZ", &data); err != nil { return err }
@@ -585,23 +585,23 @@ func (x *Demo_TstOracall_KotvenyRecTyp) WriteObject(o *godror.Object) error {
 	if err := o.SetAttribute("DIJFIZMOD", &data); err != nil { return err }
 	if err := data.Set(x.GetDijfizgyak()); err != nil { return err }
 	if err := o.SetAttribute("DIJFIZGYAK", &data); err != nil { return err }
-	if err := data.Set(x.GetSzerkot().AsTime()); err != nil { return err }
+	if v := x.GetSzerkot(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("SZERKOT", &data); err != nil { return err }
-	if err := data.Set(x.GetSzerlejar().AsTime()); err != nil { return err }
+	if v := x.GetSzerlejar(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("SZERLEJAR", &data); err != nil { return err }
-	if err := data.Set(x.GetKockezd().AsTime()); err != nil { return err }
+	if v := x.GetKockezd(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("KOCKEZD", &data); err != nil { return err }
-	if err := data.Set(x.GetBtkezd().AsTime()); err != nil { return err }
+	if v := x.GetBtkezd(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("BTKEZD", &data); err != nil { return err }
-	if err := data.Set(x.GetHalasztKockezd().AsTime()); err != nil { return err }
+	if v := x.GetHalasztKockezd(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("HALASZT_KOCKEZD", &data); err != nil { return err }
-	if err := data.Set(x.GetHalasztDijfiz().AsTime()); err != nil { return err }
+	if v := x.GetHalasztDijfiz(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("HALASZT_DIJFIZ", &data); err != nil { return err }
 	if err := data.Set(x.GetSzamlaszam()); err != nil { return err }
 	if err := o.SetAttribute("SZAMLASZAM", &data); err != nil { return err }
 	if err := data.Set(x.GetSzamlaLimit()); err != nil { return err }
 	if err := o.SetAttribute("SZAMLA_LIMIT", &data); err != nil { return err }
-	if err := data.Set(x.GetEvfordulo().AsTime()); err != nil { return err }
+	if v := x.GetEvfordulo(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("EVFORDULO", &data); err != nil { return err }
 	if err := data.Set(x.GetEvforduloTipus()); err != nil { return err }
 	if err := o.SetAttribute("EVFORDULO_TIPUS", &data); err != nil { return err }
@@ -656,7 +656,7 @@ func (x *Demo_TstOracall_MixRecTyp) WriteObject(o *godror.Object) error {
 	var data godror.Data
 	if err := data.Set(x.GetNum()); err != nil { return err }
 	if err := o.SetAttribute("NUM", &data); err != nil { return err }
-	if err := data.Set(x.GetDt().AsTime()); err != nil { return err }
+	if v := x.GetDt(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("DT", &data); err != nil { return err }
 	if err := data.Set(x.GetText()); err != nil { return err }
 	if err := o.SetAttribute("TEXT", &data); err != nil { return err }
@@ -758,7 +758,7 @@ func (x *Demo_TstOracall_ModUgyfelRecTyp) WriteObject(o *godror.Object) error {
 	if err := o.SetAttribute("ANYANEV", &data); err != nil { return err }
 	if err := data.Set(x.GetSzulhely()); err != nil { return err }
 	if err := o.SetAttribute("SZULHELY", &data); err != nil { return err }
-	if err := data.Set(x.GetSzuldat().AsTime()); err != nil { return err }
+	if v := x.GetSzuldat(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("SZULDAT", &data); err != nil { return err }
 	if err := data.Set(x.GetAdoszam()); err != nil { return err }
 	if err := o.SetAttribute("ADOSZAM", &data); err != nil { return err }
@@ -768,7 +768,7 @@ func (x *Demo_TstOracall_ModUgyfelRecTyp) WriteObject(o *godror.Object) error {
 	if err := o.SetAttribute("AHT_AZON", &data); err != nil { return err }
 	if err := data.Set(x.GetSzemelyaz()); err != nil { return err }
 	if err := o.SetAttribute("SZEMELYAZ", &data); err != nil { return err }
-	if err := data.Set(x.GetJogositvanyKelte().AsTime()); err != nil { return err }
+	if v := x.GetJogositvanyKelte(); v != nil { if err := data.Set(v.AsTime()); err != nil { return err } } else { data.SetNull() }
 	if err := o.SetAttribute("JOGOSITVANY_KELTE", &data); err != nil { return err }
 	if err := data.Set(x.GetTelOtthon()); err != nil { return err }
 	if err := o.SetAttribute("TEL_OTTHON", &data); err != nil { return err }
