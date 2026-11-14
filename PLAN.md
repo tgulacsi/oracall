@@ -29,7 +29,20 @@ public protobuf/gRPC service contract.
   implementation plan are in [Phase 2](#phase-2--arbitrary-oracle-plsql-types-via-oracle-objects-research-grounded);
   evidence is committed under `testdata/stub/` and the feasibility tests live in
   `lib/objects/plsql_object_test.go`.
-- Phases 2 (implementation), 3–5: pending.
+- **Phase 2 metadata increment (legacy generator)**: **partial** — the
+  Oracle-free surface test `lib/mmb2ablak_test.go` `TestMMB2ABLAKSurface` now
+  drives all 85 procedures of the real `DB_MMB2ABLAK` package through PL/SQL and
+  protobuf generation from the committed USER_ARGUMENTS fixture
+  `testdata/db_mmb2ablak.csv`. The two former gaps
+  (`KONTAKT_KUT_AKR_UF_TOLT`, `WA_TOROLT_TETELEK`, which take schema-level
+  `MMB.BASIC_TYPEREC`/`MMB.BASIC_TYPETAB` arguments) now generate cleanly:
+  `OBJECT` is parsed as a record, qualified type names are normalized, and the
+  nested collection element parses as `TABLE -> TABLE -> RECORD`. This closes the
+  "unknown simple type" generation gap only; nested-collection *binding* still
+  goes through the legacy shim (see
+  [2.3a](#23a-early-increment-oracle-free-fixture-and-object-parsing)). True
+  object binding remains Phase 2/3 work.
+- Phases 2 (object implementation), 3–5: pending.
 
 ## Why
 
@@ -74,15 +87,21 @@ fields are simple at level 2.
 | --- | --- |
 | Simple/scalar PL/SQL types | Yes |
 | Array (associative `INDEX BY BINARY_INTEGER`) of simple types | Yes |
-| Record of simple types (package-level) | Yes |
-| Array of records whose fields are simple types | Yes |
+| Record of simple types (package-level `PL/SQL RECORD` or schema-level `OBJECT`) | Yes — fields bound individually; `OBJECT` uses its qualified type name |
+| Array of records whose fields are simple types (incl. schema-level collection of `OBJECT`) | Yes — one element per outer index, then fields flattened |
 | Strongly typed `REF CURSOR` output | Yes (streaming RPC) |
-| Array of array | No — `FLAVOR_TABLE`-of-`FLAVOR_TABLE` branch in `lib/plsql.go` `prepareCall` is empty |
+| Array of array / collection of collection | Metadata: parsed as `TABLE -> TABLE -> RECORD`; binding: **no** — the `FLAVOR_TABLE`-of-`FLAVOR_TABLE` branch in `lib/plsql.go` `prepareCall` is empty, so the argument is passed through unconverted |
 | Array inside a record / record containing a collection | No |
-| Nested records / other composite-in-composite | No |
+| Nested records / other composite-in-composite deeper than one level | No |
 
 Associative arrays must be `INDEX BY BINARY_INTEGER` and are expected to be
 indexed from 1. These limits are documented in `README.md`.
+
+Schema-level SQL types are parsed by the CSV/metadata path: `DATA_TYPE=TABLE`
+(class collection) with `DATA_TYPE=OBJECT` elements. The `%ROWTYPE` rewrite for
+arguments whose `PLS_TYPE` mirrors `TYPE_OWNER.TYPE_NAME` is restricted to
+`DATA_TYPE='PL/SQL RECORD'`, so schema-level collection names are not corrupted
+into invalid `collection%ROWTYPE` references.
 
 ## Target: godror Oracle Objects API
 
@@ -295,6 +314,66 @@ tags rather than bespoke accessors.
    1-based contiguous indexing as the contract, or (b) keep the legacy
    `FIRST`/`NEXT` shim for indexed tables. `INDEX BY VARCHAR2` stays out of
    scope for the object path (the current generator already rejects it).
+
+#### 2.3a Early increment: Oracle-free fixture and OBJECT parsing
+
+Before the full object path (2.3) lands, the legacy generator needed to stop
+failing on schema-level object/collection arguments. This increment makes
+generation total over the real `DB_MMB2ABLAK` package without a database.
+
+- **Fixture.** `testdata/db_mmb2ablak.csv` is an 18-column USER_ARGUMENTS-shaped
+  export for all 85 procedures of `DB_MMB2ABLAK` (columns:
+  `OBJECT_ID;SUBPROGRAM_ID;PACKAGE_NAME;OBJECT_NAME;DATA_LEVEL;POSITION;`
+  `ARGUMENT_NAME;IN_OUT;DATA_TYPE;DATA_PRECISION;DATA_SCALE;CHARACTER_SET_NAME;`
+  `PLS_TYPE;CHAR_LENGTH;TYPE_LINK;TYPE_OWNER;TYPE_NAME;TYPE_SUBNAME`). The
+  schema-level types are the ones Oracle reports in `USER_TYPES` (see 2.1, fact
+  1): `MMB.BASIC_TYPEREC` is an `OBJECT` (`f_id NUMBER`, `f_value
+  VARCHAR2(2000)`, matching `protoc-gen-oracall/testdata/x.proto`), and
+  `BRUNO_OWNER.RO_MMB_BASIC_TYPETAB` / `MMB.BASIC_TYPETAB` are collections of
+  it. For `WA_TOROLT_TETELEK.P_OUT` the fixture encodes the nested shape the
+  corrected metadata expansion produces: outer `PL/SQL TABLE` ->
+  element `TABLE` (`MMB.BASIC_TYPETAB`) -> `OBJECT` (`MMB.BASIC_TYPEREC`) ->
+  fields, at data levels 0/1/2/3.
+- **Test.** `lib/mmb2ablak_test.go` `TestMMB2ABLAKSurface` parses the fixture,
+  drives every procedure through `Function.PlsqlBlock` and
+  `Function.SaveProtobuf`, and asserts 85/85 supported with an empty gap set.
+  It is Oracle-free and runs in the normal `go test ./...` loop.
+  `lib/surface_test.go` adds `object_record`, `array_of_object_record`, and
+  `TestNestedCollectionMetadata`, which pin the parsed tree and the normalized
+  type names.
+- **Parser/generator changes (legacy path).**
+  - `lib/struct.go` `NewArgument` classifies `DATA_TYPE=OBJECT` as
+    `FLAVOR_RECORD` and includes it in the PLS-type fallback, so a composite
+    argument with an empty `PLS_TYPE` is still usable.
+  - `normalizeTypeName` cleans the `owner.name.subname@link` string: strips a
+    trailing `@`, collapses `..`, and trims a trailing `.` (e.g.
+    `MMB..BASIC_TYPEREC@` -> `MMB.BASIC_TYPEREC`,
+    `BRUNO_OWNER.RO_MMB_BASIC_TYPETAB.` -> `BRUNO_OWNER.RO_MMB_BASIC_TYPETAB`).
+  - `lib/readcsv.go` restricts the `%ROWTYPE` rewrite to
+    `DATA_TYPE='PL/SQL RECORD'`; schema-level collection types previously fell
+    into it and produced invalid `collection%ROWTYPE` names.
+  - `lib/plsql.go` emits `vn.extend;` once per outer element in the
+    table-of-record input loop instead of once per record field.
+- **Result.** `KONTAKT_KUT_AKR_UF_TOLT` now declares
+  `v001 BRUNO_OWNER.RO_MMB_BASIC_TYPETAB := BRUNO_OWNER.RO_MMB_BASIC_TYPETAB();`,
+  extends once per element, binds each field through a temporary
+  `NUMBER_tt`/`VARCHAR2_2000_tt`, and round-trips the fields back out. Its proto
+  input is `repeated BasicTyperec_Mmb p_adatok = 1;`.
+- **Remaining limitation (binding, not generation).** For
+  `WA_TOROLT_TETELEK.P_OUT` the element is itself a collection, so the
+  `FLAVOR_TABLE`-inside-`FLAVOR_TABLE` case is hit. That branch in
+  `lib/plsql.go` `prepareCall` is still empty: generated PL/SQL passes the
+  argument through (`p_out=>:3`) with no copy, and the proto/protobuf model
+  collapses the nested collection to `repeated BasicTyperec_Mmb` (one
+  dimension). This is the same pre-existing behaviour as the package-level twin
+  `WA_TOROLT_TETELEK2`, and it is **not** a working round-trip for a
+  collection-of-collection. It is intentionally deferred to the object-binding
+  work in 2.3/Phase 3; the test only asserts that generation succeeds and emits
+  syntactically valid PL/SQL/proto.
+- **Live-DB metadata path unchanged.** `main.go`'s catalog query and
+  `resolveType`/`expandArgs` were not modified. Expanding a nested schema-level
+  collection from a live catalog still needs the 2.3 metadata work (2.1, fact 2:
+  `USER_ARGUMENTS` does not expand composites).
 
 #### 2.4 Acceptance checks
 

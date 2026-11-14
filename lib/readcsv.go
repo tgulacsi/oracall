@@ -338,7 +338,11 @@ func ParseArgumentsIter(userArgs iter.Seq[[]UserArgument], filter func(string) b
 
 			level = int8(ua.DataLevel)
 			typeName := ua.TypeOwner + "." + ua.TypeName + "." + ua.TypeSubname + "@" + ua.TypeLink
-			if ua.TypeSubname == "" && ua.PlsType+"@" == typeName {
+			// A %ROWTYPE argument is reported as a PL/SQL record whose TYPE_NAME
+			// is the underlying table/view. Schema-level collection/OBJECT types
+			// can also leave TYPE_SUBNAME empty, but %ROWTYPE is not valid for
+			// them, so restrict this rewrite to records.
+			if ua.DataType == "PL/SQL RECORD" && ua.TypeSubname == "" && ua.PlsType+"@" == typeName {
 				typeName = ua.TypeOwner + "." + ua.TypeName + "%ROWTYPE"
 			}
 			arg := NewArgument(ua.ArgumentName,

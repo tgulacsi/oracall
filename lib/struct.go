@@ -284,16 +284,25 @@ func (a Argument) IsNestedTable() bool {
 	return false
 }
 
+// normalizeTypeName cleans up the "owner.name.subname@link" type name built by
+// ParseArgumentsIter. The empty components that USER_ARGUMENTS leaves for
+// schema-level types survive as doubled/trailing dots (e.g. "MMB..BASIC_TYPEREC"
+// or "BRUNO_OWNER.RO_MMB_BASIC_TYPETAB."), which are not valid Oracle names.
+func normalizeTypeName(typeName string) string {
+	if typeName != "" && typeName[len(typeName)-1] == '@' {
+		typeName = typeName[:len(typeName)-1]
+	}
+	for strings.Contains(typeName, "..") {
+		typeName = strings.ReplaceAll(typeName, "..", ".")
+	}
+	return strings.TrimSuffix(typeName, ".")
+}
+
 func NewArgument(name, dataType, plsType, typeName, dirName string, dir direction,
 	charset, indexBy string, precision, scale uint8, charlength uint) Argument {
 
 	name = strings.ToLower(name)
-	if typeName == "..@" {
-		typeName = ""
-	}
-	if typeName != "" && typeName[len(typeName)-1] == '@' {
-		typeName = typeName[:len(typeName)-1]
-	}
+	typeName = normalizeTypeName(typeName)
 
 	if dirName != "" {
 		switch dirName {
@@ -323,7 +332,7 @@ func NewArgument(name, dataType, plsType, typeName, dirName string, dir directio
 		// type so a record/table/ref-cursor argument is still usable; the
 		// elements/fields carry their own concrete PL/SQL types.
 		switch arg.Type {
-		case "PL/SQL RECORD", "TABLE", "PL/SQL TABLE", "REF CURSOR":
+		case "PL/SQL RECORD", "OBJECT", "TABLE", "PL/SQL TABLE", "REF CURSOR":
 			arg.PlsType = NewPlsType(arg.Type, precision, scale)
 		}
 	}
@@ -335,7 +344,7 @@ func NewArgument(name, dataType, plsType, typeName, dirName string, dir directio
 		arg.Type = "PLS_INTEGER"
 	case "PL/SQL BINARY INTEGER":
 		arg.Type = "BINARY_INTEGER"
-	case "PL/SQL RECORD":
+	case "PL/SQL RECORD", "OBJECT":
 		arg.Flavor = FLAVOR_RECORD
 		arg.RecordOf = make([]NamedArgument, 0, 1)
 	case "TABLE", "PL/SQL TABLE", "REF CURSOR":

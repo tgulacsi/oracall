@@ -688,6 +688,11 @@ func (fun Function) prepareCall() (decls, pre []string, call string, post []stri
 								pre = append(pre, "",
 									"i1 := "+idxvar+".FIRST;",
 									"WHILE i1 IS NOT NULL LOOP")
+								// A nested table needs one element per outer index,
+								// not one per record field.
+								if arg.IsNestedTable() {
+									pre = append(pre, "  "+vn+".extend;")
+								}
 							}
 							if arg.IsOutput() {
 								post = append(post, "",
@@ -707,10 +712,6 @@ func (fun Function) prepareCall() (decls, pre []string, call string, post []stri
 							*arg.TableOf)
 
 						if arg.IsInput() {
-							if arg.IsNestedTable() {
-								pre = append(pre,
-									"  "+vn+".extend;")
-							}
 							pre = append(pre,
 								"  "+vn+"(i1)."+k+" := "+tmp+"(i1);")
 						}
