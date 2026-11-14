@@ -300,6 +300,22 @@ tags rather than bespoke accessors.
    `lib/objects/typename_test.go`. Recursive catalog resolution already
    exists in `Types.get` (it recurses into unresolved elements/fields);
    verifying it against a live dictionary still needs a DSN.
+
+   **Update (2026-11-14, later):** the live `DB_MMB2ABLAK` schema became
+   available (`gulacsit[bruno_owner]` @ alf_tst), and step 2 (argument
+   metadata) is now fixed for schema-level types: the element-typecode
+   lookups consult `all_types` too, schema-level collections are keyed by
+   `(owner, sub)`, `all_type_attrs` is consulted for `OBJECT` attributes,
+   `resolveType` treats `OBJECT` like `PL/SQL RECORD`, and `expandArgs`
+   expands unnamed `OBJECT` rows. A fresh live dump of `DB_MMB2ABLAK`
+   (85 procedures) is now the committed fixture `testdata/db_mmb2ablak.csv`,
+   and `TestMMB2ABLAKSurface` passes 85/85 on real metadata. The nested
+   `WA_TOROLT_TETELEK.P_OUT` now expands exactly like its working twin
+   (`PL/SQL TABLE` + `INDEX BY` -> `OBJECT` -> fields); binding it is still
+   the empty `FLAVOR_TABLE`-of-`FLAVOR_TABLE` branch (2.3a limitation).
+   Note: running the DB-backed `lib/objects` tests regenerates
+   `lib/objects/testdata/funcs.*` from the connected schema as a side effect
+   (pre-existing test design).
 2. **Argument metadata (`main.go` `parseDB`).**
    - Resolve composite arguments from `USER_ARGUMENTS` **plus** the
      `USER_PLSQL_*` views instead of expecting nested rows in `USER_ARGUMENTS`

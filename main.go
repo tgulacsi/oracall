@@ -568,10 +568,16 @@ func parseDB(
 		var collStmt, attrStmt *sql.Stmt
 		qry := `SELECT coll_type, elem_type_owner, elem_type_name, elem_type_package,
 				   length, precision, scale, character_set_name, index_by,
-				   (SELECT MIN(typecode) FROM all_plsql_types B
-				      WHERE B.owner = A.elem_type_owner AND
-					        B.type_name = A.elem_type_name AND
-							B.package_name = A.elem_type_package) typecode
+				   (SELECT MIN(typecode) FROM (
+				      SELECT B.typecode FROM all_plsql_types B
+				        WHERE B.owner = A.elem_type_owner AND
+					          B.type_name = A.elem_type_name AND
+						      B.package_name = A.elem_type_package
+				      UNION ALL
+				      SELECT C.typecode FROM all_types C
+				        WHERE C.owner = A.elem_type_owner AND
+					          C.type_name = A.elem_type_name
+				    )) typecode
 			  FROM all_plsql_coll_types A
 			  WHERE owner = :owner AND package_name = :pkg AND type_name = :sub
 			UNION
@@ -583,6 +589,8 @@ func parseDB(
 			  FROM all_coll_types A
 			  WHERE (owner, type_name) IN (
 			    SELECT :owner, :pkg FROM DUAL
+				UNION
+				SELECT :owner, :sub FROM DUAL
 				UNION
 				SELECT table_owner, table_name||NVL2(db_link, '@'||db_link, NULL)
 				  FROM user_synonyms
@@ -615,6 +623,13 @@ func parseDB(
                                      WHERE B.owner = :owner AND package_name = :pkg AND type_name = :sub) AND
                        hidden_column = 'NO' AND INSTR(column_name, '$') = 0 AND
                        owner = :owner AND table_name = :pkg
+				UNION ALL
+				SELECT B.attr_name, B.attr_type_owner, B.attr_type_name, NULL AS attr_type_package,
+                       B.length, B.precision, B.scale, B.character_set_name, B.attr_no,
+                       (SELECT MIN(typecode) FROM all_types C
+                          WHERE C.owner = B.attr_type_owner AND C.type_name = B.attr_type_name) AS typecode
+                 FROM all_type_attrs B
+                 WHERE B.owner = :owner AND B.type_name = :sub
 				 ORDER BY attr_no`
 				if attrStmt, err = tx1.PrepareContext(grpCtx, qry); err != nil {
 					logger.Error("Prepare", "qry", qry, "error", err)
@@ -1158,12 +1173,16 @@ func resolveType(ctx context.Context, collStmt, attrStmt *sql.Stmt, typ, owner, 
 		*/
 		plus = append(plus, dbType{Owner: owner, Name: pkg, Subname: sub, Data: "PL/SQL RECORD", Level: 1})
 
-	case "PL/SQL RECORD":
+	case "PL/SQL RECORD", "OBJECT":
 		/*SELECT attr_name, attr_type_owner, attr_type_name, attr_type_package,
 		                      length, precision, scale, character_set_name, attr_no
 					     FROM all_plsql_type_attrs
 						 WHERE owner = :1 AND package_name = :2 AND type_name = :3
-						 ORDER BY attr_no*/
+						 ORDER BY attr_no
+
+		An OBJECT (a schema-level SQL type) has no package: its attributes are
+		in all_type_attrs, which the attrStmt's third branch covers, keyed by
+		(owner, sub) since pkg is empty for schema-level types.*/
 		if rows, err = attrStmt.QueryContext(ctx,
 			sql.Named("owner", owner), sql.Named("pkg", pkg), sql.Named("sub", sub),
 		); err != nil {
@@ -1241,7 +1260,12 @@ func expandArgs(ctx context.Context, plus []dbType, resolveTypeShort func(ctx co
 		if p.Data == "PL/SQL INDEX TABLE" {
 			p.Data = "PL/SQL TABLE"
 		}
-		if p.Data == "TABLE" || p.Data == "PL/SQL TABLE" || p.Data == "PL/SQL RECORD" || p.Data == "REF CURSOR" {
+		// An OBJECT row expands into its all_type_attrs attributes only when
+		// it is an (unnamed) collection element: the named OBJECT attributes
+		// of a top-level OBJECT argument are already emitted by the
+		// argumentsQry's all_type_attrs union branch.
+		if p.Data == "TABLE" || p.Data == "PL/SQL TABLE" || p.Data == "PL/SQL RECORD" || p.Data == "REF CURSOR" ||
+			p.Data == "OBJECT" && p.Argument == "" {
 			q, err := resolveTypeShort(ctx, p.Data, p.Owner, p.Name, p.Subname)
 			if err != nil {
 				return plus, fmt.Errorf("%+v: %w", p, err)
