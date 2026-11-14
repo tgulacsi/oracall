@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"go/parser"
 	"go/token"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -570,7 +571,7 @@ func checkNestedService(t *testing.T, ctx context.Context, tt *objects.Types, db
 		key := oracall.CamelCase(nestedPackage) + "_" + oracall.CamelCase(fn)
 		i, ok := rpcIdx[key]
 		if !ok {
-			t.Fatalf("RPC %q not found in %v", key, sortedKeys(rpcIdx))
+			t.Fatalf("RPC %q not found in %v", key, slices.Sorted(maps.Keys(rpcIdx)))
 		}
 		return &svc.RPCs[i]
 	}
@@ -697,13 +698,4 @@ func checkContains(t *testing.T, got string, wants ...string) {
 			t.Errorf("output missing %q; got:\n%s", want, got)
 		}
 	}
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
 }
