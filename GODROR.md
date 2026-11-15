@@ -1,12 +1,16 @@
 # Missing / broken godror features found while binding Oracle Objects
 
-Observed on 2026-11-14 with the pinned module
+Observed on 2026-11-15 with the pinned module
 
-    github.com/godror/godror v0.51.6-0.20261108103743-d5815217c841
+    github.com/godror/godror v0.52.1-0.20261115084218-b30c2bcf94e2
 
-against Oracle Database Free 23 (`FREEPDB1`, schema `DEMO`). Line numbers refer
-to that module version. Every item below was reproduced with the fixture in
-[Appendix: fixture](#appendix-fixture); nothing here is inferred from docs.
+against Oracle Database Free 23 (`FREEPDB1`, schema `DEMO`). The previous
+revision of this note was observed on 2026-11-14 with
+`v0.51.6-0.20261108103743-d5815217c841`; see
+[Changes since the previous revision](#changes-since-the-previous-revision).
+Line numbers refer to the pinned module. Every item below was reproduced with
+the fixture in [Appendix: fixture](#appendix-fixture); nothing here is inferred
+from docs.
 
 Context: OraCall generates Go types that implement godror's object interfaces so
 that PL/SQL records/collections can be bound directly instead of through the
@@ -19,9 +23,39 @@ flattening PL/SQL shim. The "works" items are already exercised by
 | - | --- | --- | --- |
 | 1 | Table-of-table (collection of collection) cannot be bound: `ORA-30757` | Nested collections unusable as arguments | High |
 | 2 | Object-valued attribute of a PL/SQL `RECORD` cannot be set: `ORA-21602` | A record containing a record can only be bound by assembling it in the statement (no single-object bind) | High |
-| 3 | Pointer args are dereferenced before interface dispatch | `ObjectWriter`/`ObjectScanner`/`driver.Valuer` must use value receivers | Medium (footgun) |
-| 4 | Untyped `*godror.Object` as OUT destination fails `DPI-1021` | Confusing error; needs `ObjectScanner` or a pre-typed object | Low |
-| 5 | No index-preserving API for associative arrays | Sparse/non-1 indexes cannot round-trip | Medium |
+| 3 | Pointer args are dereferenced before interface dispatch | `ObjectWriter`/`ObjectScanner`/`driver.Valuer` must use value receivers; zero `*ObjectCollection` OUT panics (see gap 4) | Medium (footgun) |
+| 4 | Untyped OUT destinations fail or crash: `*godror.Object` → `DPI-1021`, `*godror.ObjectCollection` → panic | Confusing error / crash; needs a pre-typed object, `ObjectScanner` or `ObjectWriter` | Medium |
+| 5 | ~~No index-preserving API for associative arrays~~ | **Fixed in the pinned version**: `ObjectCollection.Indexes()` and `SetItem(key, *Data)` preserve sparse/non-1 keys | — |
+
+## Changes since the previous revision
+
+Between `v0.51.6-0.20261108103743-d5815217c841` and the pinned
+`v0.52.1-0.20261115084218-b30c2bcf94e2`:
+
+- **ODPI-C v26.1.0-b1** (in godror v0.52.0; includes a fix for
+  [oracle/odpi#213](https://github.com/oracle/odpi/issues/213)).
+- **Gap 5 is fixed driver-side** (details below): `ObjectCollection.Indexes()`
+  now yields every index (the old implementation read `First`, then `Next`, and
+  yielded at most the second index), `ObjectCollection.Items()` was added, and
+  `SetItem(key, *Data)` creates arbitrary indexes.
+- **Object lifecycle fixes** that matter for reused statements and row scans:
+  `Object.Close` no longer clears an object that was derived from a parent
+  (`dependsOnObj`), so closing a collection element/attribute object no longer
+  destroys the parent; `wrapObject` reuses the connection's cached `ObjectType`
+  instead of creating a new one per row; `AsMap`/`AsMapSlice`/`ToJSON` close the
+  sub-objects they materialize.
+- **`setOutObject`** (`stmt.go`, 3308) stores an OUT object without releasing
+  the destination's object when it is the same handle, so a statement that is
+  executed again (or an IN OUT bind) no longer invalidates its destination.
+- **`Data` safety/error propagation** (`data.go`): `keepAlive` pins Go memory
+  that `dpiData.value` points to (the GC cannot see the C union), `varRef` ties
+  `NewData` buffers to the `dpiVar`, and `Data.err` makes a failed `SetTime`
+  surface through `SetAttribute`/`AppendData`/`SetItem` instead of writing NULL.
+- **Unsupported attribute types** (REF, for example) now return
+  `ErrNotSupported` from `GetAttribute`/`SetAttribute`/`GetItem` instead of
+  failing with an obscure typecode error.
+
+None of this changes gaps 1–4; each was re-verified against the pinned version.
 
 ## 1. Table-of-table cannot be bound (ORA-30757)
 
@@ -34,7 +68,8 @@ is bound to a statement the call fails:
 The same happens whether the IN value is passed as `*godror.Object`,
 `godror.ObjectCollection{Object: o}`, or through an `ObjectWriter`. A
 single-level collection (`NUM_TT`) and a table of records (`REC_TAB`) bind fine on
-the same connection, with the same call style.
+the same connection, with the same call style. Re-verified with the pinned
+version.
 
 **Repro.**
 
@@ -65,7 +100,7 @@ ttOT.CollectionOf.CollectionOf.FullName()  // DEMO.NUM_TT                  (wron
 
 `NUM_TT`'s element is `NUMBER`, so the third line should be a scalar type, not
 an `OBJECT` named after the parent. The name is copied in `ObjectType.init`
-(`obj.go`, ~1330):
+(`obj.go`, 1382; fallback at 1415):
 
 ```go
 if t.CollectionOf, err = objectTypeFromDataTypeInfo(t.drv, info.elementTypeInfo, cache); err != nil {
@@ -77,14 +112,14 @@ if t.CollectionOf.Name == "" {
 }
 ```
 
-`objectTypeFromDataTypeInfo` / `ObjectType.fromDataTypeInfo` (`obj.go`,
-~1400-1445) only fill `Schema`/`Name`/`PackageName` from `dpiObjectType_getInfo`
-when `typ.objectType != nil`; for scalar element type info the handle is nil, so
+`objectTypeFromDataTypeInfo` / `ObjectType.fromDataTypeInfo` (`obj.go`, 1494)
+only fill `Schema`/`Name`/`PackageName` from `dpiObjectType_getInfo` when
+`typ.objectType != nil`; for scalar element type info the handle is nil, so
 `init` returns early (`if d == nil { return nil }`) and the element is left with
 an empty name, which the caller then overwrites with the parent's.
 
 Also note that godror's own `z_plsql_types_test.go` skips ORA-30757 in the
-`Table IN` / `Table OUT` subtests (`~650` and `~699`), so this error class is
+`Table IN` / `Table OUT` subtests (650 and 699), so this error class is
 already known to affect table binds.
 
 **Suggested fix.** Build element `ObjectType`s from `dpiDataTypeInfo` without
@@ -115,6 +150,9 @@ attribute:
       typeInfo={oracleTypeNum:2023 defaultNativeTypeNum:3009 ociTypeCode:250 ...}:
       ORA-21602: OCI-21602: operation does not support the specified typecode
 
+Re-verified with the pinned version: identical error. The new `Data.err` and
+`ErrNotSupported` checks in `SetAttribute` do not change it.
+
 **What works on the same connection/fixture:**
 
 - scalar attributes of a PL/SQL `RECORD` (`o.SetAttribute("ID", &d)`),
@@ -131,7 +169,7 @@ attribute:
 
 So the failure is specific to setting an attribute whose type is a
 package-level PL/SQL `RECORD`; it is the ODPI-C issue referenced by godror's own
-workaround (`obj.go`, ~1490):
+workaround (`obj.go`, 1566):
 
 ```go
 // SetAttribute sets an object's attribute, evading ORA-21602
@@ -216,9 +254,13 @@ through the originating connection's handles. Therefore:
   `OraBinds` assembly (which never needs a second statement) is the safer
   pattern.
 
+The new `dependsOnObj` handling in `Object.Close` makes derived objects safe to
+close, but it does not change ownership: closing the parent still invalidates
+its elements/attributes.
+
 ## 3. Pointer arguments are dereferenced before interface dispatch
 
-`statement.bindVarTypeSwitch` (`stmt.go`, ~1277) dereferences any pointer
+`statement.bindVarTypeSwitch` (`stmt.go`, 1312) dereferences any pointer
 argument except a short allowlist, *before* the type switch that recognises
 `ObjectWriter`, `ObjectScanner` and `driver.Valuer`:
 
@@ -237,12 +279,16 @@ Consequences:
 
 - A type whose `ObjectTypeName`/`WriteObject` are declared on `*T` no longer
   matches `ObjectWriter` after the dereference; the bind fails with
-  `bindVarTypeSwitch(*T): unknown type` (the error prints the dereferenced
-  value).
+  `1. arg: bindVarTypeSwitch(*T): unknown type` (the error prints the
+  dereferenced value). Re-verified with a pointer-receiver `ObjectWriter` on the
+  pinned version: `bindVarTypeSwitch(main.ptrRecord): unknown type`.
 - To bind directly, generated types must implement `ObjectTypeName` and
   `WriteObject` on the **value** receiver, while `Scan` stays on the pointer
   (`ObjectScanner` is satisfied by `*T`). godror's own test types follow this
-  split (`z_plsql_types_test.go`, `MyRecord`), but it is not documented.
+  split (`z_plsql_types_test.go`, `MyRecord`), but it is not documented. The
+  same split applies to `driver.Valuer`.
+- The dereference also applies to `*ObjectCollection`, which has no type
+  information of its own; see the crash under gap 4.
 
 **Suggested fix.** Check `driver.Valuer`, `ObjectWriter` and `ObjectScanner`
 before dereferencing (or add them to the allowlist), so `*T` and `T` behave the
@@ -259,47 +305,92 @@ generated converter ("passes lock by value: … contains protoimpl.MessageState
 contains sync.Mutex"). The code works, and the copy is short-lived, but
 vet-clean generated code is only possible once the driver checks the interfaces
 before dereferencing (pointer receivers then work too). Reproduced with the
-generated `funcs_ora.go` against v0.51.6-0.20261108103743-d5815217c841; also
-recorded in [PLAN.md](PLAN.md) as a generated-code limitation.
+generated `funcs_ora.go` against both the pinned version and
+v0.51.6-0.20261108103743-d5815217c841; also recorded in [PLAN.md](PLAN.md) as a
+generated-code limitation.
 
-## 4. Untyped `*godror.Object` OUT destination fails with DPI-1021
+## 4. Untyped OUT destinations fail or crash
 
-Binding an OUT destination that is a bare `new(godror.Object)` gives
+Two variants, both hit when a caller mirrors the `ObjectWriter` IN path with a
+symmetric, untyped OUT path.
+
+**`*godror.Object` → `DPI-1021`.** Binding a bare `new(godror.Object)` gives
 
     newVar(typ=0, natTyp=0, sliceLen=1, bufSize=0):
       ORA-00000: DPI-1021: Oracle type 0 is invalid
 
-because the destination carries no type information. This is easy to hit when a
-caller mirrors the `ObjectWriter` IN path with a symmetric `*Object` OUT path.
+because the destination carries no type information. Re-verified on the pinned
+version.
 
-**Suggested fix.** Either resolve the bind's oracle type from the statement's
-metadata for `*Object` destinations, or return an explanatory error such as
-"create it with ObjectType.NewObject or use an ObjectScanner".
+**`*godror.ObjectCollection` → panic.** A zero-value `*ObjectCollection` is
+dereferenced (gap 3) to an `ObjectCollection` whose embedded `*Object` is nil,
+and `bindVarTypeSwitch`'s `case ObjectCollection` (`stmt.go`, 1595) then reads
+`v.ObjectType.dpiObjectType` at 1596:
+
+```go
+var out godror.ObjectCollection
+_, err := db.ExecContext(ctx, "BEGIN ORACALL_NEST.P_NUM_TT(:1, :2); END;",
+    in, sql.Out{Dest: &out})
+// panic: runtime error: invalid memory address or nil pointer dereference
+//   godror.(*statement).bindVarTypeSwitch(...) stmt.go:1596
+```
+
+**Suggested fix.** For `*Object`/`*ObjectCollection` destinations, resolve the
+oracle type from the statement's metadata, or return an explanatory error such as
+"create it with ObjectType.NewObject or use an ObjectScanner"; at minimum handle
+a nil `ObjectType` in `case ObjectCollection` instead of dereferencing it.
 
 **Workaround in OraCall.** OUT values implement `ObjectScanner`
 (`Scan(any)` + `ObjectTypeName`), which works for records, single-level
-collections and table-of-record; a pre-typed `ot.NewObject()` also works.
+collections and table-of-record. A pre-typed object also works:
+`ot.NewObject()` for `*godror.Object`, or
+`godror.ObjectCollection{Object: outObj}` for a collection (this is the path
+used by the sparse-key test in gap 5).
 
-## 5. No index-preserving API for associative arrays
+## 5. Index-preserving API for associative arrays (fixed)
 
-`ObjectCollection.AppendData` / `AppendObject` append sequentially, and
-`First`/`Next`/`GetItem` iterate positions only; there is no API to read or set
-the **key** of an `INDEX BY PLS_INTEGER`/`BINARY_INTEGER` associative array.
-Round-tripping a sparse or non-1-indexed array (e.g. `t(5) := ...; t(9) := ...`)
-silently packs it to positions 1..n. Oracle allows arbitrary integer keys, so
-this is a real semantic loss, not just cosmetics.
+The previous revision reported that `ObjectCollection` could only append
+sequentially, losing `INDEX BY PLS_INTEGER` keys. The pinned version fixes this:
 
-**Suggested fix.** Add `AppendDataAt(key int, data *Data)` /
-`SetItemData(key, data)` / `GetItemIndex(pos) (key int, err error)`, or an
-iteration API that returns `(key, data)`.
+- `SetItem(i int, data *Data)` (`obj.go`, 985) sets the element at an arbitrary
+  index; on an empty associative array it creates that index.
+- `Indexes() iter.Seq2[int, error]` (`obj.go`, 1621) yields every existing index
+  from `First` through `Next` (an empty collection yields nothing).
+- `Items() iter.Seq2[*Data, error]` (`obj.go`, 1606) yields the values in index
+  order, reusing one scratch `*Data`.
 
-**Workaround in OraCall.** Documented limitation (PLAN.md §2.3a); object-path
-binding appends in order and does not preserve keys.
+Verified live on `ORACALL_NEST.NUM_TT`:
+
+```go
+ot, _ := godror.GetObjectType(ctx, conn, "ORACALL_NEST.NUM_TT")
+coll, _ := ot.NewCollection()
+defer coll.Close()
+var d godror.Data
+d.Set(int64(55)); coll.SetItem(5, &d)
+d.Set(int64(99)); coll.SetItem(9, &d)
+// Indexes: [5 9]
+
+outObj, _ := ot.NewObject()
+out := godror.ObjectCollection{Object: outObj}
+_, err := conn.ExecContext(ctx, "BEGIN ORACALL_NEST.P_NUM_TT(:1, :2); END;",
+    coll, sql.Out{Dest: &out})
+// err == nil; out.Indexes() = [5 9]; out.Get(5) = 55, out.Get(9) = 99
+```
+
+After `AppendData` three times and `Delete(1)` the indexes are `[0 2]`, so the
+sparse case is stable in both directions. A zero-value `*ObjectCollection` OUT
+still panics (gap 4); pre-type it as shown.
+
+**Remaining limitation in OraCall.** The driver API is now key-aware, but the
+generated types still expose collections as Go slices, which cannot carry keys,
+and the legacy `SliceWriteObject` path appends. Key-preserving write is
+therefore possible (via a future keyed API in `lib/objects`, using `SetItem` and
+`Indexes`) but is not implemented; PLAN.md §2.3a records that decision.
 
 ## Verified-working godror behaviour (for contrast)
 
-All of the following were exercised live by `TestNestedBindE2E` and the probes
-behind this note:
+All of the following were exercised live by `TestNestedBindE2E`, the probes
+behind this note, and `TestObjectCollectionSparseKeys`:
 
 - `godror.GetObjectType(ctx, db, "OWNER.PACKAGE.TYPE")` for package-level
   `RECORD` and collection types, with `ObjectType.FullName()` including the
@@ -320,6 +411,8 @@ behind this note:
   record via `attr.ObjectType.NewCollection()` + `data.SetObject(coll.Object)`.
 - Reading nested records/collections produced by the server (anonymous PL/SQL
   `:1 := r`).
+- Sparse associative-array keys through `SetItem` + `Indexes`, including an
+  IN/OUT round trip with a pre-typed `ObjectCollection` (gap 5).
 - `godror.SetAttribute(ctx, ex, obj, name, data)` as the ORA-21602 workaround
   (requires an `Execer`; see gap 2).
 

@@ -221,7 +221,10 @@ Contract details that matter for the generator:
   `SliceWriteObject`/`SliceToObjCollWriter` append slice elements to an object
   collection. A plain Go slice cannot be used directly as an OUT destination.
 - `SliceWriteObject` appends; it does not preserve arbitrary associative-array
-  keys. Sparse or non-1 indexes must be validated explicitly.
+  keys. godror now offers `ObjectCollection.SetItem`/`Indexes` for key-aware
+  writes ([GODROR.md](GODROR.md) gap 5), so a key-preserving path is possible,
+  but the generated types still expose collections as slices and do not emit
+  keys; sparse or non-1 indexes must be validated explicitly.
 - Created `godror.Object` values must be closed; the driver closes the scanner's
   object after `Scan` returns, so generated conversions must not retain it.
 - The standalone `protoc-gen-oracall/ORA21062` fixture module pins godror

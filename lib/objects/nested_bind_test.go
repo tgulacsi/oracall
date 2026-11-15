@@ -12,8 +12,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 
+	"github.com/godror/godror"
 	"github.com/tgulacsi/oracall/lib/objects"
 )
 
@@ -529,4 +531,130 @@ plugins:
 	}
 	run("buf", "generate", "nest.proto")
 	run("go", "test", ".", "-run", "TestBind|TestDirectBind", "-v", "-count=1")
+}
+
+// TestObjectCollectionSparseKeys pins the driver behaviour behind GODROR.md
+// gap 5: SetItem creates arbitrary associative-array indexes, Indexes reports
+// exactly those, and a pre-typed collection OUT preserves them through PL/SQL.
+func TestObjectCollectionSparseKeys(t *testing.T) {
+	dsn := os.Getenv("ORACALL_DSN")
+	if dsn == "" {
+		dsn = os.Getenv("GODROR_TEST_DSN")
+	}
+	if dsn == "" {
+		t.Skip("no DSN")
+	}
+	db, err := sql.Open("godror", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	ctx := context.Background()
+
+	execSQLScript(t, db, nestedPackageDDL)
+	t.Cleanup(func() {
+		if _, err := db.Exec("DROP PACKAGE " + nestedPackage); err != nil {
+			t.Logf("drop %s: %v", nestedPackage, err)
+		}
+	})
+
+	// Object handles are connection-scoped: type, collection and statement must
+	// use the same *sql.Conn (GODROR.md 2a).
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	ot, err := godror.GetObjectType(ctx, conn, nestedPackage+".NUM_TT")
+	if err != nil {
+		t.Fatalf("GetObjectType: %v", err)
+	}
+	defer ot.Close()
+
+	coll, err := ot.NewCollection()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer coll.Close()
+
+	var d godror.Data
+	for _, kv := range []struct {
+		key int
+		val int64
+	}{{5, 55}, {9, 99}} {
+		if err := d.Set(kv.val); err != nil {
+			t.Fatal(err)
+		}
+		if err := coll.SetItem(kv.key, &d); err != nil {
+			t.Fatalf("SetItem(%d): %v", kv.key, err)
+		}
+	}
+	want := []int{5, 9}
+	if got := collectionIndexes(t, coll); !slices.Equal(got, want) {
+		t.Fatalf("Indexes after SetItem = %v, want %v", got, want)
+	}
+
+	// OUT must be pre-typed: a zero *ObjectCollection panics (GODROR.md 4).
+	outObj, err := ot.NewObject()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer outObj.Close()
+	out := godror.ObjectCollection{Object: outObj}
+	if _, err := conn.ExecContext(ctx, "BEGIN "+nestedPackage+".P_NUM_TT(:1, :2); END;",
+		coll, sql.Out{Dest: &out},
+	); err != nil {
+		t.Fatalf("P_NUM_TT: %v", err)
+	}
+	if got := collectionIndexes(t, out); !slices.Equal(got, want) {
+		t.Errorf("Indexes after round-trip = %v, want %v", got, want)
+	}
+	for _, kv := range []struct {
+		key int
+		val int64
+	}{{5, 55}, {9, 99}} {
+		v, err := out.Get(kv.key)
+		if err != nil {
+			t.Errorf("out.Get(%d): %v", kv.key, err)
+			continue
+		}
+		if s, ok := v.([]byte); !ok || string(s) != fmt.Sprint(kv.val) {
+			t.Errorf("out[%d] = %v (%T), want %d", kv.key, v, v, kv.val)
+		}
+	}
+
+	// Deletion keeps the remaining indexes, so the sparse shape is stable.
+	trimmed, err := ot.NewCollection()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer trimmed.Close()
+	for i := int64(1); i <= 3; i++ {
+		if err := d.Set(i); err != nil {
+			t.Fatal(err)
+		}
+		if err := trimmed.AppendData(&d); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := trimmed.Delete(1); err != nil {
+		t.Fatalf("Delete(1): %v", err)
+	}
+	if got, want := collectionIndexes(t, trimmed), []int{0, 2}; !slices.Equal(got, want) {
+		t.Errorf("Indexes after append 3/delete 1 = %v, want %v", got, want)
+	}
+}
+
+// collectionIndexes returns the collection's existing indexes.
+func collectionIndexes(t *testing.T, coll godror.ObjectCollection) []int {
+	t.Helper()
+	var indexes []int
+	for i, err := range coll.Indexes() {
+		if err != nil {
+			t.Fatalf("Indexes: %v", err)
+		}
+		indexes = append(indexes, i)
+	}
+	return indexes
 }
