@@ -189,6 +189,33 @@ func TestDirectBind(t *testing.T) {
 		}
 	})
 
+	t.Run("scalar_direct", func(t *testing.T) {
+		var got int64
+		if _, err := db.ExecContext(ctx,
+			"BEGIN ORACALL_NEST.P_SCALAR(:1, :2); END;",
+			int64(7), sql.Out{Dest: &got},
+		); err != nil {
+			t.Fatalf("P_SCALAR: %%v", err)
+		}
+		if got != 7 {
+			t.Errorf("P_SCALAR out = %%d, want 7", got)
+		}
+	})
+
+	t.Run("leaf_record_with_scalar_out", func(t *testing.T) {
+		in := &Demo_OracallNest_InnerR{Num: "8", Txt: "eight"}
+		var txt string
+		if _, err := db.ExecContext(ctx,
+			"BEGIN ORACALL_NEST.P_INNER_R(:1, :2); END;",
+			in, sql.Out{Dest: &txt},
+		); err != nil {
+			t.Fatalf("P_INNER_R: %%v", err)
+		}
+		if txt != "eight" {
+			t.Errorf("P_INNER_R out = %%q, want eight", txt)
+		}
+	})
+
 	t.Run("table_of_table", func(t *testing.T) {
 		want := &Demo_OracallNest_NumTtTt{Elem: []*Demo_OracallNest_NumTt{
 			{Elem: []string{"4", "5"}},
@@ -240,6 +267,36 @@ func TestDirectBind(t *testing.T) {
 				got.Elem[i].Dt.AsTime().Unix() != want.Elem[i].Dt.AsTime().Unix()) {
 				t.Errorf("REC_TAB[%%d].Dt = %%v, want %%v", i, got.Elem[i].Dt, want.Elem[i].Dt)
 			}
+		}
+	})
+
+	t.Run("table_of_record_null_date", func(t *testing.T) {
+		want := &Demo_OracallNest_RecTab{
+			Elem: []*Demo_OracallNest_InnerR{{Num: "9", Txt: "nine"}},
+		}
+		var got Demo_OracallNest_RecTab
+		if _, err := db.ExecContext(ctx,
+			"BEGIN ORACALL_NEST.P_REC_TAB(:1, :2); END;",
+			want, sql.Out{Dest: &got},
+		); err != nil {
+			t.Fatalf("P_REC_TAB(nil date): %%v", err)
+		}
+		if len(got.Elem) != 1 || got.Elem[0].Dt != nil {
+			t.Errorf("P_REC_TAB(nil date) = %%v, want one element with nil Dt", got)
+		}
+	})
+
+	t.Run("table_of_record_empty", func(t *testing.T) {
+		want := &Demo_OracallNest_RecTab{}
+		var got Demo_OracallNest_RecTab
+		if _, err := db.ExecContext(ctx,
+			"BEGIN ORACALL_NEST.P_REC_TAB(:1, :2); END;",
+			want, sql.Out{Dest: &got},
+		); err != nil {
+			t.Fatalf("P_REC_TAB(empty): %%v", err)
+		}
+		if len(got.Elem) != 0 {
+			t.Errorf("P_REC_TAB(empty) = %%v, want none", got)
 		}
 	})
 
@@ -341,6 +398,46 @@ func TestDirectBind(t *testing.T) {
 			!reflect.DeepEqual(got.O.Nums, []string{"3", "4"}) ||
 			len(got.O.Recs) != 1 || got.O.Recs[0].Txt != "five" {
 			t.Errorf("DEEP_R assembled round-trip = %%v", got)
+		}
+	})
+
+	// Nil/empty nested pieces are skipped by OraBinds (the attribute stays NULL
+	// in the declared local), so a record with only scalars must come back
+	// with NULL nested attributes and empty collections.
+	t.Run("record_nested_assembled_nulls", func(t *testing.T) {
+		want := &Demo_OracallNest_OuterR{Id: "9"}
+		var got Demo_OracallNest_OuterR
+		if err := execAssembled(t, db, "ORACALL_NEST.OUTER_R",
+			"ORACALL_NEST.P_OUTER_R", want, &got); err != nil {
+			t.Fatalf("P_OUTER_R assembled(nulls): %%v", err)
+		}
+		if got.Id != "9" {
+			t.Errorf("OUTER_R nulls Id = %%q, want 9", got.Id)
+		}
+		if got.Inner == nil {
+			t.Logf("OUTER_R nulls: Inner came back NULL")
+		} else if got.Inner.Num != "" || got.Inner.Txt != "" || got.Inner.Dt != nil {
+			t.Errorf("OUTER_R nulls Inner = %%+v, want NULL or zero-valued", got.Inner)
+		}
+		if len(got.Nums) != 0 || len(got.Recs) != 0 {
+			t.Errorf("OUTER_R nulls Nums/Recs = %%v/%%v, want none", got.Nums, got.Recs)
+		}
+	})
+
+	t.Run("deep_record_assembled_nil_o", func(t *testing.T) {
+		want := &Demo_OracallNest_DeepR{Tag: "d"}
+		var got Demo_OracallNest_DeepR
+		if err := execAssembled(t, db, "ORACALL_NEST.DEEP_R",
+			"ORACALL_NEST.P_DEEP_R", want, &got); err != nil {
+			t.Fatalf("P_DEEP_R assembled(nil O): %%v", err)
+		}
+		if got.Tag != "d" {
+			t.Errorf("DEEP_R nil O Tag = %%q, want d", got.Tag)
+		}
+		if got.O != nil && (got.O.Id != "" ||
+			(got.O.Inner != nil && (got.O.Inner.Num != "" || got.O.Inner.Txt != "" || got.O.Inner.Dt != nil)) ||
+			len(got.O.Nums) != 0 || len(got.O.Recs) != 0) {
+			t.Errorf("DEEP_R nil O = %%+v, want NULL or zero-valued", got.O)
 		}
 	})
 }

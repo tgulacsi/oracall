@@ -585,6 +585,11 @@ func checkNestedGo(t *testing.T, ctx context.Context, types map[string]*objects.
 		t.Errorf("NUM_TT wrapper WriteObject is still a no-op")
 	}
 
+	// An Oracle NULL DATE scans as nil (pointer field), not as the zero time.
+	checkContains(t, got,
+		"if data.IsNull() { x.Dt = nil } else { x.Dt = timestamppb.New(data.GetTime()) }",
+	)
+
 	src := `package nested
 
 import (

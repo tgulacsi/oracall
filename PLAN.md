@@ -114,6 +114,16 @@ public protobuf/gRPC service contract.
   fixes: [GODROR.md](GODROR.md). The E2E skips the single-object
   record-in-record bind and the table-of-table bind by exact Oracle error code,
   so it starts asserting them once godror is fixed.
+- **Phase 2.3a extended E2E matrix (object path)**: **done** — the generated
+  `TestDirectBind` matrix also covers a scalar IN/OUT pair, a leaf-record IN
+  with a scalar OUT, table-of-record with a NULL `DATE`, an empty
+  table-of-record, and NULL/empty assembled values. It surfaced two generator
+  bugs, both fixed: Oracle NULL `DATE` was scanned as the zero timestamp
+  instead of `nil` (all three scan sites), and the write path for DATE /
+  nullable PL/SQL-integer *elements* could panic on nil. Pinned semantics: a
+  NULL nested-record attribute comes back as `nil` or a zero-valued record,
+  never partially populated; an unassigned declared local keeps empty/NULL
+  collections.
 - Phases 2 (object implementation), 3–5: pending.
 
 ## Why

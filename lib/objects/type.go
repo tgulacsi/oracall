@@ -299,7 +299,13 @@ func (t Type) WriteOraToFrom(ctx context.Context, w io.Writer) error {
 			fmt.Fprintf(bw, "\t\tfor _, item := range items {\n")
 			if isSimpleType(s.Elem.Name) {
 				fmt.Fprintf(bw, "\t\t\tvar d godror.Data\n")
-				fmt.Fprintf(bw, "\t\t\tif err := d.Set(%s); err != nil { return err }\n", s.Elem.writeObjectExpr("item"))
+				if isNullablePLSIntegerType(s.Elem.Name) {
+					fmt.Fprintf(bw, "\t\t\tif item == nil { d.SetNull() } else if err := d.Set(*item); err != nil { return err }\n")
+				} else if s.Elem.protoType() == "google.protobuf.Timestamp" {
+					fmt.Fprintf(bw, "\t\t\tif item != nil { if err := d.Set(item.AsTime()); err != nil { return err } } else { d.SetNull() }\n")
+				} else {
+					fmt.Fprintf(bw, "\t\t\tif err := d.Set(%s); err != nil { return err }\n", s.Elem.writeObjectExpr("item"))
+				}
 				fmt.Fprintf(bw, "\t\t\tif err := coll.AppendData(&d); err != nil { return err }\n")
 			} else {
 				fmt.Fprintf(bw, "\t\t\tif attr.ObjectType.CollectionOf == nil { return fmt.Errorf(\"CollectionOf not set for %s\") }\n", a.Name)
@@ -355,7 +361,11 @@ func (t Type) WriteOraToFrom(ctx context.Context, w io.Writer) error {
 			fmt.Fprintf(bw, "\t\tfor i, err := coll.First(); err == nil; i, err = coll.Next(i) {\n")
 			fmt.Fprintf(bw, "\t\t\tif err := coll.GetItem(&itemData, i); err != nil { return err }\n")
 			if isSimpleType(s.Elem.Name) {
-				fmt.Fprintf(bw, "\t\t\tx.%s = append(x.%s, %s)\n", goName, goName, s.Elem.dataGetter("itemData"))
+				if s.Elem.protoType() == "google.protobuf.Timestamp" {
+					fmt.Fprintf(bw, "\t\t\tif itemData.IsNull() { x.%s = append(x.%s, nil) } else { x.%s = append(x.%s, timestamppb.New(itemData.GetTime())) }\n", goName, goName, goName, goName)
+				} else {
+					fmt.Fprintf(bw, "\t\t\tx.%s = append(x.%s, %s)\n", goName, goName, s.Elem.dataGetter("itemData"))
+				}
 			} else {
 				fmt.Fprintf(bw, "\t\t\tif subObj := itemData.GetObject(); subObj != nil {\n")
 				fmt.Fprintf(bw, "\t\t\t\telem := new(%s)\n", s.Elem.ProtoMessageName())
@@ -368,6 +378,9 @@ func (t Type) WriteOraToFrom(ctx context.Context, w io.Writer) error {
 			fmt.Fprintf(bw, "\tif err := o.GetAttribute(&data, %q); err != nil { return err }\n", a.Name)
 			if isNullablePLSIntegerType(s.Name) {
 				fmt.Fprintf(bw, "\tif data.IsNull() { x.%s = nil } else { v := int32(data.GetInt64()); x.%s = &v }\n", goName, goName)
+			} else if s.protoType() == "google.protobuf.Timestamp" {
+				// Oracle NULL scans as nil, not as the zero time.
+				fmt.Fprintf(bw, "\tif data.IsNull() { x.%s = nil } else { x.%s = timestamppb.New(data.GetTime()) }\n", goName, goName)
 			} else {
 				fmt.Fprintf(bw, "\tx.%s = %s\n", goName, s.dataGetter("data"))
 			}
@@ -500,6 +513,8 @@ func (t Type) writeCollectionOraToFrom(bw *bufio.Writer, msgName string) error {
 	if isSimpleType(elem.Name) {
 		if isNullablePLSIntegerType(elem.Name) {
 			fmt.Fprintf(bw, "\t\tif data.IsNull() { x.%s = append(x.%s, nil) } else { v := int32(data.GetInt64()); x.%s = append(x.%s, &v) }\n", goName, goName, goName, goName)
+		} else if elem.protoType() == "google.protobuf.Timestamp" {
+			fmt.Fprintf(bw, "\t\tif data.IsNull() { x.%s = append(x.%s, nil) } else { x.%s = append(x.%s, timestamppb.New(data.GetTime())) }\n", goName, goName, goName, goName)
 		} else {
 			fmt.Fprintf(bw, "\t\tx.%s = append(x.%s, %s)\n", goName, goName, elem.dataGetter("data"))
 		}
