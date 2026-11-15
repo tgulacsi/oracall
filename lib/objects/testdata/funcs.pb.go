@@ -84,6 +84,51 @@ func (x *Demo_DemoObjT) GetDt() *timestamppb.Timestamp {
 	return nil
 }
 
+// DEMO.DEMO_OBJ_TAB_T
+type Demo_DemoObjTabT struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []*Demo_DemoObjT       `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_DemoObjTabT) Reset() {
+	*x = Demo_DemoObjTabT{}
+	mi := &file_funcs_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_DemoObjTabT) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_DemoObjTabT) ProtoMessage() {}
+
+func (x *Demo_DemoObjTabT) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_DemoObjTabT.ProtoReflect.Descriptor instead.
+func (*Demo_DemoObjTabT) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Demo_DemoObjTabT) GetElem() []*Demo_DemoObjT {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.NESTED_PROBE.INNER_REC
 type Demo_NestedProbe_InnerRec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -95,7 +140,7 @@ type Demo_NestedProbe_InnerRec struct {
 
 func (x *Demo_NestedProbe_InnerRec) Reset() {
 	*x = Demo_NestedProbe_InnerRec{}
-	mi := &file_funcs_proto_msgTypes[1]
+	mi := &file_funcs_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -107,7 +152,7 @@ func (x *Demo_NestedProbe_InnerRec) String() string {
 func (*Demo_NestedProbe_InnerRec) ProtoMessage() {}
 
 func (x *Demo_NestedProbe_InnerRec) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[1]
+	mi := &file_funcs_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -120,7 +165,7 @@ func (x *Demo_NestedProbe_InnerRec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_NestedProbe_InnerRec.ProtoReflect.Descriptor instead.
 func (*Demo_NestedProbe_InnerRec) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{1}
+	return file_funcs_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Demo_NestedProbe_InnerRec) GetA() string {
@@ -137,6 +182,51 @@ func (x *Demo_NestedProbe_InnerRec) GetB() string {
 	return ""
 }
 
+// DEMO.NESTED_PROBE.INNER_TAB
+type Demo_NestedProbe_InnerTab struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []string               `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_NestedProbe_InnerTab) Reset() {
+	*x = Demo_NestedProbe_InnerTab{}
+	mi := &file_funcs_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_NestedProbe_InnerTab) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_NestedProbe_InnerTab) ProtoMessage() {}
+
+func (x *Demo_NestedProbe_InnerTab) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_NestedProbe_InnerTab.ProtoReflect.Descriptor instead.
+func (*Demo_NestedProbe_InnerTab) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Demo_NestedProbe_InnerTab) GetElem() []string {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.NESTED_PROBE.OUTER_REC
 type Demo_NestedProbe_OuterRec struct {
 	state         protoimpl.MessageState     `protogen:"open.v1"`
@@ -149,7 +239,7 @@ type Demo_NestedProbe_OuterRec struct {
 
 func (x *Demo_NestedProbe_OuterRec) Reset() {
 	*x = Demo_NestedProbe_OuterRec{}
-	mi := &file_funcs_proto_msgTypes[2]
+	mi := &file_funcs_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -161,7 +251,7 @@ func (x *Demo_NestedProbe_OuterRec) String() string {
 func (*Demo_NestedProbe_OuterRec) ProtoMessage() {}
 
 func (x *Demo_NestedProbe_OuterRec) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[2]
+	mi := &file_funcs_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -174,7 +264,7 @@ func (x *Demo_NestedProbe_OuterRec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_NestedProbe_OuterRec.ProtoReflect.Descriptor instead.
 func (*Demo_NestedProbe_OuterRec) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{2}
+	return file_funcs_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Demo_NestedProbe_OuterRec) GetX() *Demo_NestedProbe_InnerRec {
@@ -198,6 +288,96 @@ func (x *Demo_NestedProbe_OuterRec) GetZ() string {
 	return ""
 }
 
+// DEMO.NESTED_PROBE.OUTER_TAB
+type Demo_NestedProbe_OuterTab struct {
+	state         protoimpl.MessageState       `protogen:"open.v1"`
+	Elem          []*Demo_NestedProbe_OuterRec `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_NestedProbe_OuterTab) Reset() {
+	*x = Demo_NestedProbe_OuterTab{}
+	mi := &file_funcs_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_NestedProbe_OuterTab) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_NestedProbe_OuterTab) ProtoMessage() {}
+
+func (x *Demo_NestedProbe_OuterTab) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_NestedProbe_OuterTab.ProtoReflect.Descriptor instead.
+func (*Demo_NestedProbe_OuterTab) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *Demo_NestedProbe_OuterTab) GetElem() []*Demo_NestedProbe_OuterRec {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
+// DEMO.ORACALL_STUB.NUM_TAB
+type Demo_OracallStub_NumTab struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []string               `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_OracallStub_NumTab) Reset() {
+	*x = Demo_OracallStub_NumTab{}
+	mi := &file_funcs_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_OracallStub_NumTab) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_OracallStub_NumTab) ProtoMessage() {}
+
+func (x *Demo_OracallStub_NumTab) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_OracallStub_NumTab.ProtoReflect.Descriptor instead.
+func (*Demo_OracallStub_NumTab) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *Demo_OracallStub_NumTab) GetElem() []string {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.ORACALL_STUB.SIMPLE_REC
 type Demo_OracallStub_SimpleRec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -210,7 +390,7 @@ type Demo_OracallStub_SimpleRec struct {
 
 func (x *Demo_OracallStub_SimpleRec) Reset() {
 	*x = Demo_OracallStub_SimpleRec{}
-	mi := &file_funcs_proto_msgTypes[3]
+	mi := &file_funcs_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -222,7 +402,7 @@ func (x *Demo_OracallStub_SimpleRec) String() string {
 func (*Demo_OracallStub_SimpleRec) ProtoMessage() {}
 
 func (x *Demo_OracallStub_SimpleRec) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[3]
+	mi := &file_funcs_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -235,7 +415,7 @@ func (x *Demo_OracallStub_SimpleRec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_OracallStub_SimpleRec.ProtoReflect.Descriptor instead.
 func (*Demo_OracallStub_SimpleRec) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{3}
+	return file_funcs_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Demo_OracallStub_SimpleRec) GetNum() string {
@@ -259,6 +439,141 @@ func (x *Demo_OracallStub_SimpleRec) GetDt() *timestamppb.Timestamp {
 	return nil
 }
 
+// DEMO.ORACALL_STUB.SIMPLE_REC_TAB
+type Demo_OracallStub_SimpleRecTab struct {
+	state         protoimpl.MessageState        `protogen:"open.v1"`
+	Elem          []*Demo_OracallStub_SimpleRec `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_OracallStub_SimpleRecTab) Reset() {
+	*x = Demo_OracallStub_SimpleRecTab{}
+	mi := &file_funcs_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_OracallStub_SimpleRecTab) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_OracallStub_SimpleRecTab) ProtoMessage() {}
+
+func (x *Demo_OracallStub_SimpleRecTab) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_OracallStub_SimpleRecTab.ProtoReflect.Descriptor instead.
+func (*Demo_OracallStub_SimpleRecTab) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *Demo_OracallStub_SimpleRecTab) GetElem() []*Demo_OracallStub_SimpleRec {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
+// DEMO.ORACALL_STUB.TXT_TAB
+type Demo_OracallStub_TxtTab struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []string               `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_OracallStub_TxtTab) Reset() {
+	*x = Demo_OracallStub_TxtTab{}
+	mi := &file_funcs_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_OracallStub_TxtTab) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_OracallStub_TxtTab) ProtoMessage() {}
+
+func (x *Demo_OracallStub_TxtTab) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_OracallStub_TxtTab.ProtoReflect.Descriptor instead.
+func (*Demo_OracallStub_TxtTab) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *Demo_OracallStub_TxtTab) GetElem() []string {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
+// DEMO.PAIR_LIST_PY
+type Demo_PairListPy struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []*Demo_PairPy         `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_PairListPy) Reset() {
+	*x = Demo_PairListPy{}
+	mi := &file_funcs_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_PairListPy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_PairListPy) ProtoMessage() {}
+
+func (x *Demo_PairListPy) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_PairListPy.ProtoReflect.Descriptor instead.
+func (*Demo_PairListPy) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *Demo_PairListPy) GetElem() []*Demo_PairPy {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.PAIR_PY
 type Demo_PairPy struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -270,7 +585,7 @@ type Demo_PairPy struct {
 
 func (x *Demo_PairPy) Reset() {
 	*x = Demo_PairPy{}
-	mi := &file_funcs_proto_msgTypes[4]
+	mi := &file_funcs_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -282,7 +597,7 @@ func (x *Demo_PairPy) String() string {
 func (*Demo_PairPy) ProtoMessage() {}
 
 func (x *Demo_PairPy) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[4]
+	mi := &file_funcs_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -295,7 +610,7 @@ func (x *Demo_PairPy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_PairPy.ProtoReflect.Descriptor instead.
 func (*Demo_PairPy) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{4}
+	return file_funcs_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Demo_PairPy) GetKey() int32 {
@@ -323,7 +638,7 @@ type Demo_PairPy2 struct {
 
 func (x *Demo_PairPy2) Reset() {
 	*x = Demo_PairPy2{}
-	mi := &file_funcs_proto_msgTypes[5]
+	mi := &file_funcs_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -335,7 +650,7 @@ func (x *Demo_PairPy2) String() string {
 func (*Demo_PairPy2) ProtoMessage() {}
 
 func (x *Demo_PairPy2) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[5]
+	mi := &file_funcs_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -348,7 +663,7 @@ func (x *Demo_PairPy2) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_PairPy2.ProtoReflect.Descriptor instead.
 func (*Demo_PairPy2) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{5}
+	return file_funcs_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Demo_PairPy2) GetKey() int32 {
@@ -376,7 +691,7 @@ type Demo_PobjPy struct {
 
 func (x *Demo_PobjPy) Reset() {
 	*x = Demo_PobjPy{}
-	mi := &file_funcs_proto_msgTypes[6]
+	mi := &file_funcs_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -388,7 +703,7 @@ func (x *Demo_PobjPy) String() string {
 func (*Demo_PobjPy) ProtoMessage() {}
 
 func (x *Demo_PobjPy) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[6]
+	mi := &file_funcs_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -401,7 +716,7 @@ func (x *Demo_PobjPy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_PobjPy.ProtoReflect.Descriptor instead.
 func (*Demo_PobjPy) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{6}
+	return file_funcs_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Demo_PobjPy) GetId() int64 {
@@ -418,6 +733,51 @@ func (x *Demo_PobjPy) GetPairs() []*Demo_PairPy {
 	return nil
 }
 
+// DEMO.POBJ_T_PY
+type Demo_PobjTPy struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []*Demo_PobjPy         `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_PobjTPy) Reset() {
+	*x = Demo_PobjTPy{}
+	mi := &file_funcs_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_PobjTPy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_PobjTPy) ProtoMessage() {}
+
+func (x *Demo_PobjTPy) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_PobjTPy.ProtoReflect.Descriptor instead.
+func (*Demo_PobjTPy) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *Demo_PobjTPy) GetElem() []*Demo_PobjPy {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.TEST_CWO_REC_T
 type Demo_TestCwoRecT struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -430,7 +790,7 @@ type Demo_TestCwoRecT struct {
 
 func (x *Demo_TestCwoRecT) Reset() {
 	*x = Demo_TestCwoRecT{}
-	mi := &file_funcs_proto_msgTypes[7]
+	mi := &file_funcs_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -442,7 +802,7 @@ func (x *Demo_TestCwoRecT) String() string {
 func (*Demo_TestCwoRecT) ProtoMessage() {}
 
 func (x *Demo_TestCwoRecT) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[7]
+	mi := &file_funcs_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -455,7 +815,7 @@ func (x *Demo_TestCwoRecT) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TestCwoRecT.ProtoReflect.Descriptor instead.
 func (*Demo_TestCwoRecT) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{7}
+	return file_funcs_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Demo_TestCwoRecT) GetNumberpart1() string {
@@ -479,6 +839,51 @@ func (x *Demo_TestCwoRecT) GetCode() string {
 	return ""
 }
 
+// DEMO.TEST_CWO_TBL_T
+type Demo_TestCwoTblT struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []*Demo_TestCwoRecT    `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TestCwoTblT) Reset() {
+	*x = Demo_TestCwoTblT{}
+	mi := &file_funcs_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TestCwoTblT) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TestCwoTblT) ProtoMessage() {}
+
+func (x *Demo_TestCwoTblT) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TestCwoTblT.ProtoReflect.Descriptor instead.
+func (*Demo_TestCwoTblT) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *Demo_TestCwoTblT) GetElem() []*Demo_TestCwoRecT {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.TEST_MENU_REC_3C6FC7B6
 type Demo_TestMenuRec_3C6Fc7B6 struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -495,7 +900,7 @@ type Demo_TestMenuRec_3C6Fc7B6 struct {
 
 func (x *Demo_TestMenuRec_3C6Fc7B6) Reset() {
 	*x = Demo_TestMenuRec_3C6Fc7B6{}
-	mi := &file_funcs_proto_msgTypes[8]
+	mi := &file_funcs_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -507,7 +912,7 @@ func (x *Demo_TestMenuRec_3C6Fc7B6) String() string {
 func (*Demo_TestMenuRec_3C6Fc7B6) ProtoMessage() {}
 
 func (x *Demo_TestMenuRec_3C6Fc7B6) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[8]
+	mi := &file_funcs_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -520,7 +925,7 @@ func (x *Demo_TestMenuRec_3C6Fc7B6) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TestMenuRec_3C6Fc7B6.ProtoReflect.Descriptor instead.
 func (*Demo_TestMenuRec_3C6Fc7B6) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{8}
+	return file_funcs_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Demo_TestMenuRec_3C6Fc7B6) GetMenudesc() string {
@@ -572,6 +977,51 @@ func (x *Demo_TestMenuRec_3C6Fc7B6) GetMenueventlist() string {
 	return ""
 }
 
+// DEMO.TEST_PKG_OBJ.INT_TAB_TYP
+type Demo_TestPkgObj_IntTabTyp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []int32                `protobuf:"varint,1,rep,packed,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TestPkgObj_IntTabTyp) Reset() {
+	*x = Demo_TestPkgObj_IntTabTyp{}
+	mi := &file_funcs_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TestPkgObj_IntTabTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TestPkgObj_IntTabTyp) ProtoMessage() {}
+
+func (x *Demo_TestPkgObj_IntTabTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TestPkgObj_IntTabTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TestPkgObj_IntTabTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *Demo_TestPkgObj_IntTabTyp) GetElem() []int32 {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.TEST_PKG_OBJ.REC_TYP
 type Demo_TestPkgObj_RecTyp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -586,7 +1036,7 @@ type Demo_TestPkgObj_RecTyp struct {
 
 func (x *Demo_TestPkgObj_RecTyp) Reset() {
 	*x = Demo_TestPkgObj_RecTyp{}
-	mi := &file_funcs_proto_msgTypes[9]
+	mi := &file_funcs_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -598,7 +1048,7 @@ func (x *Demo_TestPkgObj_RecTyp) String() string {
 func (*Demo_TestPkgObj_RecTyp) ProtoMessage() {}
 
 func (x *Demo_TestPkgObj_RecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[9]
+	mi := &file_funcs_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -611,7 +1061,7 @@ func (x *Demo_TestPkgObj_RecTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TestPkgObj_RecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TestPkgObj_RecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{9}
+	return file_funcs_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Demo_TestPkgObj_RecTyp) GetInt() int32 {
@@ -649,6 +1099,96 @@ func (x *Demo_TestPkgObj_RecTyp) GetDt() *timestamppb.Timestamp {
 	return nil
 }
 
+// DEMO.TEST_PKG_OBJ.TAB_TYP
+type Demo_TestPkgObj_TabTyp struct {
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Elem          []*Demo_TestPkgObj_RecTyp `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TestPkgObj_TabTyp) Reset() {
+	*x = Demo_TestPkgObj_TabTyp{}
+	mi := &file_funcs_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TestPkgObj_TabTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TestPkgObj_TabTyp) ProtoMessage() {}
+
+func (x *Demo_TestPkgObj_TabTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TestPkgObj_TabTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TestPkgObj_TabTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *Demo_TestPkgObj_TabTyp) GetElem() []*Demo_TestPkgObj_RecTyp {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
+// DEMO.TEST_QOBJ_ARR_TYP
+type Demo_TestQobjArrTyp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []string               `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TestQobjArrTyp) Reset() {
+	*x = Demo_TestQobjArrTyp{}
+	mi := &file_funcs_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TestQobjArrTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TestQobjArrTyp) ProtoMessage() {}
+
+func (x *Demo_TestQobjArrTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TestQobjArrTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TestQobjArrTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *Demo_TestQobjArrTyp) GetElem() []string {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.TEST_QOBJ_TYP
 type Demo_TestQobjTyp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -661,7 +1201,7 @@ type Demo_TestQobjTyp struct {
 
 func (x *Demo_TestQobjTyp) Reset() {
 	*x = Demo_TestQobjTyp{}
-	mi := &file_funcs_proto_msgTypes[10]
+	mi := &file_funcs_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -673,7 +1213,7 @@ func (x *Demo_TestQobjTyp) String() string {
 func (*Demo_TestQobjTyp) ProtoMessage() {}
 
 func (x *Demo_TestQobjTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[10]
+	mi := &file_funcs_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -686,7 +1226,7 @@ func (x *Demo_TestQobjTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TestQobjTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TestQobjTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{10}
+	return file_funcs_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Demo_TestQobjTyp) GetFVc20() string {
@@ -710,6 +1250,51 @@ func (x *Demo_TestQobjTyp) GetFDt() *timestamppb.Timestamp {
 	return nil
 }
 
+// DEMO.TEST_SUBTYPECLOSE_LT
+type Demo_TestSubtypecloseLt struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []string               `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TestSubtypecloseLt) Reset() {
+	*x = Demo_TestSubtypecloseLt{}
+	mi := &file_funcs_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TestSubtypecloseLt) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TestSubtypecloseLt) ProtoMessage() {}
+
+func (x *Demo_TestSubtypecloseLt) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TestSubtypecloseLt.ProtoReflect.Descriptor instead.
+func (*Demo_TestSubtypecloseLt) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *Demo_TestSubtypecloseLt) GetElem() []string {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.TEST_SUBTYPECLOSE_OT
 type Demo_TestSubtypecloseOt struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -721,7 +1306,7 @@ type Demo_TestSubtypecloseOt struct {
 
 func (x *Demo_TestSubtypecloseOt) Reset() {
 	*x = Demo_TestSubtypecloseOt{}
-	mi := &file_funcs_proto_msgTypes[11]
+	mi := &file_funcs_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -733,7 +1318,7 @@ func (x *Demo_TestSubtypecloseOt) String() string {
 func (*Demo_TestSubtypecloseOt) ProtoMessage() {}
 
 func (x *Demo_TestSubtypecloseOt) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[11]
+	mi := &file_funcs_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -746,7 +1331,7 @@ func (x *Demo_TestSubtypecloseOt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TestSubtypecloseOt.ProtoReflect.Descriptor instead.
 func (*Demo_TestSubtypecloseOt) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{11}
+	return file_funcs_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *Demo_TestSubtypecloseOt) GetId() int64 {
@@ -774,7 +1359,7 @@ type Demo_TestTypecloseT struct {
 
 func (x *Demo_TestTypecloseT) Reset() {
 	*x = Demo_TestTypecloseT{}
-	mi := &file_funcs_proto_msgTypes[12]
+	mi := &file_funcs_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -786,7 +1371,7 @@ func (x *Demo_TestTypecloseT) String() string {
 func (*Demo_TestTypecloseT) ProtoMessage() {}
 
 func (x *Demo_TestTypecloseT) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[12]
+	mi := &file_funcs_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -799,7 +1384,7 @@ func (x *Demo_TestTypecloseT) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TestTypecloseT.ProtoReflect.Descriptor instead.
 func (*Demo_TestTypecloseT) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{12}
+	return file_funcs_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Demo_TestTypecloseT) GetId() int64 {
@@ -833,7 +1418,7 @@ type Demo_TstOracall_BonuszElozmenyRecTyp struct {
 
 func (x *Demo_TstOracall_BonuszElozmenyRecTyp) Reset() {
 	*x = Demo_TstOracall_BonuszElozmenyRecTyp{}
-	mi := &file_funcs_proto_msgTypes[13]
+	mi := &file_funcs_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -845,7 +1430,7 @@ func (x *Demo_TstOracall_BonuszElozmenyRecTyp) String() string {
 func (*Demo_TstOracall_BonuszElozmenyRecTyp) ProtoMessage() {}
 
 func (x *Demo_TstOracall_BonuszElozmenyRecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[13]
+	mi := &file_funcs_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -858,7 +1443,7 @@ func (x *Demo_TstOracall_BonuszElozmenyRecTyp) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use Demo_TstOracall_BonuszElozmenyRecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TstOracall_BonuszElozmenyRecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{13}
+	return file_funcs_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Demo_TstOracall_BonuszElozmenyRecTyp) GetZaroBonusz() string {
@@ -937,7 +1522,7 @@ type Demo_TstOracall_EngedmenyRecTyp struct {
 
 func (x *Demo_TstOracall_EngedmenyRecTyp) Reset() {
 	*x = Demo_TstOracall_EngedmenyRecTyp{}
-	mi := &file_funcs_proto_msgTypes[14]
+	mi := &file_funcs_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -949,7 +1534,7 @@ func (x *Demo_TstOracall_EngedmenyRecTyp) String() string {
 func (*Demo_TstOracall_EngedmenyRecTyp) ProtoMessage() {}
 
 func (x *Demo_TstOracall_EngedmenyRecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[14]
+	mi := &file_funcs_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -962,7 +1547,7 @@ func (x *Demo_TstOracall_EngedmenyRecTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TstOracall_EngedmenyRecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TstOracall_EngedmenyRecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{14}
+	return file_funcs_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *Demo_TstOracall_EngedmenyRecTyp) GetEngedmKezdet() *timestamppb.Timestamp {
@@ -1042,6 +1627,51 @@ func (x *Demo_TstOracall_EngedmenyRecTyp) GetBiztNyil() string {
 	return ""
 }
 
+// DEMO.TST_ORACALL.ENGEDMENY_TAB_TYP
+type Demo_TstOracall_EngedmenyTabTyp struct {
+	state         protoimpl.MessageState             `protogen:"open.v1"`
+	Elem          []*Demo_TstOracall_EngedmenyRecTyp `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TstOracall_EngedmenyTabTyp) Reset() {
+	*x = Demo_TstOracall_EngedmenyTabTyp{}
+	mi := &file_funcs_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TstOracall_EngedmenyTabTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TstOracall_EngedmenyTabTyp) ProtoMessage() {}
+
+func (x *Demo_TstOracall_EngedmenyTabTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TstOracall_EngedmenyTabTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TstOracall_EngedmenyTabTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *Demo_TstOracall_EngedmenyTabTyp) GetElem() []*Demo_TstOracall_EngedmenyRecTyp {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.TST_ORACALL.GEPJARMU_REC_TYP
 type Demo_TstOracall_GepjarmuRecTyp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1062,7 +1692,7 @@ type Demo_TstOracall_GepjarmuRecTyp struct {
 
 func (x *Demo_TstOracall_GepjarmuRecTyp) Reset() {
 	*x = Demo_TstOracall_GepjarmuRecTyp{}
-	mi := &file_funcs_proto_msgTypes[15]
+	mi := &file_funcs_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1074,7 +1704,7 @@ func (x *Demo_TstOracall_GepjarmuRecTyp) String() string {
 func (*Demo_TstOracall_GepjarmuRecTyp) ProtoMessage() {}
 
 func (x *Demo_TstOracall_GepjarmuRecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[15]
+	mi := &file_funcs_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1087,7 +1717,7 @@ func (x *Demo_TstOracall_GepjarmuRecTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TstOracall_GepjarmuRecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TstOracall_GepjarmuRecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{15}
+	return file_funcs_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *Demo_TstOracall_GepjarmuRecTyp) GetJelleg() string {
@@ -1178,7 +1808,7 @@ type Demo_TstOracall_HibaRecTyp struct {
 
 func (x *Demo_TstOracall_HibaRecTyp) Reset() {
 	*x = Demo_TstOracall_HibaRecTyp{}
-	mi := &file_funcs_proto_msgTypes[16]
+	mi := &file_funcs_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1190,7 +1820,7 @@ func (x *Demo_TstOracall_HibaRecTyp) String() string {
 func (*Demo_TstOracall_HibaRecTyp) ProtoMessage() {}
 
 func (x *Demo_TstOracall_HibaRecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[16]
+	mi := &file_funcs_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1203,7 +1833,7 @@ func (x *Demo_TstOracall_HibaRecTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TstOracall_HibaRecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TstOracall_HibaRecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{16}
+	return file_funcs_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *Demo_TstOracall_HibaRecTyp) GetHibaszam() int32 {
@@ -1220,6 +1850,96 @@ func (x *Demo_TstOracall_HibaRecTyp) GetSzoveg() string {
 	return ""
 }
 
+// DEMO.TST_ORACALL.HIBA_TAB_TYP
+type Demo_TstOracall_HibaTabTyp struct {
+	state         protoimpl.MessageState        `protogen:"open.v1"`
+	Elem          []*Demo_TstOracall_HibaRecTyp `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TstOracall_HibaTabTyp) Reset() {
+	*x = Demo_TstOracall_HibaTabTyp{}
+	mi := &file_funcs_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TstOracall_HibaTabTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TstOracall_HibaTabTyp) ProtoMessage() {}
+
+func (x *Demo_TstOracall_HibaTabTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TstOracall_HibaTabTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TstOracall_HibaTabTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *Demo_TstOracall_HibaTabTyp) GetElem() []*Demo_TstOracall_HibaRecTyp {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
+// DEMO.TST_ORACALL.KEDVEZMENY_TAB_TYP
+type Demo_TstOracall_KedvezmenyTabTyp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []string               `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TstOracall_KedvezmenyTabTyp) Reset() {
+	*x = Demo_TstOracall_KedvezmenyTabTyp{}
+	mi := &file_funcs_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TstOracall_KedvezmenyTabTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TstOracall_KedvezmenyTabTyp) ProtoMessage() {}
+
+func (x *Demo_TstOracall_KedvezmenyTabTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TstOracall_KedvezmenyTabTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TstOracall_KedvezmenyTabTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *Demo_TstOracall_KedvezmenyTabTyp) GetElem() []string {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.TST_ORACALL.KOTVENY_GFB_REC_TYP
 type Demo_TstOracall_KotvenyGfbRecTyp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1231,7 +1951,7 @@ type Demo_TstOracall_KotvenyGfbRecTyp struct {
 
 func (x *Demo_TstOracall_KotvenyGfbRecTyp) Reset() {
 	*x = Demo_TstOracall_KotvenyGfbRecTyp{}
-	mi := &file_funcs_proto_msgTypes[17]
+	mi := &file_funcs_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1243,7 +1963,7 @@ func (x *Demo_TstOracall_KotvenyGfbRecTyp) String() string {
 func (*Demo_TstOracall_KotvenyGfbRecTyp) ProtoMessage() {}
 
 func (x *Demo_TstOracall_KotvenyGfbRecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[17]
+	mi := &file_funcs_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1256,7 +1976,7 @@ func (x *Demo_TstOracall_KotvenyGfbRecTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TstOracall_KotvenyGfbRecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TstOracall_KotvenyGfbRecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{17}
+	return file_funcs_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *Demo_TstOracall_KotvenyGfbRecTyp) GetBmTipus() int32 {
@@ -1298,7 +2018,7 @@ type Demo_TstOracall_KotvenyRecTyp struct {
 
 func (x *Demo_TstOracall_KotvenyRecTyp) Reset() {
 	*x = Demo_TstOracall_KotvenyRecTyp{}
-	mi := &file_funcs_proto_msgTypes[18]
+	mi := &file_funcs_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1310,7 +2030,7 @@ func (x *Demo_TstOracall_KotvenyRecTyp) String() string {
 func (*Demo_TstOracall_KotvenyRecTyp) ProtoMessage() {}
 
 func (x *Demo_TstOracall_KotvenyRecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[18]
+	mi := &file_funcs_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1323,7 +2043,7 @@ func (x *Demo_TstOracall_KotvenyRecTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TstOracall_KotvenyRecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TstOracall_KotvenyRecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{18}
+	return file_funcs_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *Demo_TstOracall_KotvenyRecTyp) GetDijkod() string {
@@ -1450,7 +2170,7 @@ type Demo_TstOracall_MixRecTyp struct {
 
 func (x *Demo_TstOracall_MixRecTyp) Reset() {
 	*x = Demo_TstOracall_MixRecTyp{}
-	mi := &file_funcs_proto_msgTypes[19]
+	mi := &file_funcs_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1462,7 +2182,7 @@ func (x *Demo_TstOracall_MixRecTyp) String() string {
 func (*Demo_TstOracall_MixRecTyp) ProtoMessage() {}
 
 func (x *Demo_TstOracall_MixRecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[19]
+	mi := &file_funcs_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1475,7 +2195,7 @@ func (x *Demo_TstOracall_MixRecTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TstOracall_MixRecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TstOracall_MixRecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{19}
+	return file_funcs_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *Demo_TstOracall_MixRecTyp) GetNum() string {
@@ -1497,6 +2217,51 @@ func (x *Demo_TstOracall_MixRecTyp) GetText() string {
 		return x.Text
 	}
 	return ""
+}
+
+// DEMO.TST_ORACALL.MIX_TAB_TYP
+type Demo_TstOracall_MixTabTyp struct {
+	state         protoimpl.MessageState       `protogen:"open.v1"`
+	Elem          []*Demo_TstOracall_MixRecTyp `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TstOracall_MixTabTyp) Reset() {
+	*x = Demo_TstOracall_MixTabTyp{}
+	mi := &file_funcs_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TstOracall_MixTabTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TstOracall_MixTabTyp) ProtoMessage() {}
+
+func (x *Demo_TstOracall_MixTabTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TstOracall_MixTabTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TstOracall_MixTabTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *Demo_TstOracall_MixTabTyp) GetElem() []*Demo_TstOracall_MixRecTyp {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
 }
 
 // DEMO.TST_ORACALL.MOD_CIM_REC_TYP
@@ -1523,7 +2288,7 @@ type Demo_TstOracall_ModCimRecTyp struct {
 
 func (x *Demo_TstOracall_ModCimRecTyp) Reset() {
 	*x = Demo_TstOracall_ModCimRecTyp{}
-	mi := &file_funcs_proto_msgTypes[20]
+	mi := &file_funcs_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1535,7 +2300,7 @@ func (x *Demo_TstOracall_ModCimRecTyp) String() string {
 func (*Demo_TstOracall_ModCimRecTyp) ProtoMessage() {}
 
 func (x *Demo_TstOracall_ModCimRecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[20]
+	mi := &file_funcs_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1548,7 +2313,7 @@ func (x *Demo_TstOracall_ModCimRecTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TstOracall_ModCimRecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TstOracall_ModCimRecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{20}
+	return file_funcs_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *Demo_TstOracall_ModCimRecTyp) GetKtid() int32 {
@@ -1656,6 +2421,51 @@ func (x *Demo_TstOracall_ModCimRecTyp) GetKulfPf() string {
 	return ""
 }
 
+// DEMO.TST_ORACALL.MOD_CIM_TAB_TYP
+type Demo_TstOracall_ModCimTabTyp struct {
+	state         protoimpl.MessageState          `protogen:"open.v1"`
+	Elem          []*Demo_TstOracall_ModCimRecTyp `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TstOracall_ModCimTabTyp) Reset() {
+	*x = Demo_TstOracall_ModCimTabTyp{}
+	mi := &file_funcs_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TstOracall_ModCimTabTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TstOracall_ModCimTabTyp) ProtoMessage() {}
+
+func (x *Demo_TstOracall_ModCimTabTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TstOracall_ModCimTabTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TstOracall_ModCimTabTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *Demo_TstOracall_ModCimTabTyp) GetElem() []*Demo_TstOracall_ModCimRecTyp {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.TST_ORACALL.MOD_UGYFEL_REC_TYP
 type Demo_TstOracall_ModUgyfelRecTyp struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
@@ -1691,7 +2501,7 @@ type Demo_TstOracall_ModUgyfelRecTyp struct {
 
 func (x *Demo_TstOracall_ModUgyfelRecTyp) Reset() {
 	*x = Demo_TstOracall_ModUgyfelRecTyp{}
-	mi := &file_funcs_proto_msgTypes[21]
+	mi := &file_funcs_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1703,7 +2513,7 @@ func (x *Demo_TstOracall_ModUgyfelRecTyp) String() string {
 func (*Demo_TstOracall_ModUgyfelRecTyp) ProtoMessage() {}
 
 func (x *Demo_TstOracall_ModUgyfelRecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[21]
+	mi := &file_funcs_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1716,7 +2526,7 @@ func (x *Demo_TstOracall_ModUgyfelRecTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TstOracall_ModUgyfelRecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TstOracall_ModUgyfelRecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{21}
+	return file_funcs_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Demo_TstOracall_ModUgyfelRecTyp) GetNem() string {
@@ -1901,6 +2711,51 @@ func (x *Demo_TstOracall_ModUgyfelRecTyp) GetPublikus() string {
 	return ""
 }
 
+// DEMO.TST_ORACALL.MOD_UGYFEL_TAB_TYP
+type Demo_TstOracall_ModUgyfelTabTyp struct {
+	state         protoimpl.MessageState             `protogen:"open.v1"`
+	Elem          []*Demo_TstOracall_ModUgyfelRecTyp `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TstOracall_ModUgyfelTabTyp) Reset() {
+	*x = Demo_TstOracall_ModUgyfelTabTyp{}
+	mi := &file_funcs_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TstOracall_ModUgyfelTabTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TstOracall_ModUgyfelTabTyp) ProtoMessage() {}
+
+func (x *Demo_TstOracall_ModUgyfelTabTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TstOracall_ModUgyfelTabTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TstOracall_ModUgyfelTabTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *Demo_TstOracall_ModUgyfelTabTyp) GetElem() []*Demo_TstOracall_ModUgyfelRecTyp {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
 // DEMO.TST_ORACALL.NEVSZAM_REC_TYP
 type Demo_TstOracall_NevszamRecTyp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1912,7 +2767,7 @@ type Demo_TstOracall_NevszamRecTyp struct {
 
 func (x *Demo_TstOracall_NevszamRecTyp) Reset() {
 	*x = Demo_TstOracall_NevszamRecTyp{}
-	mi := &file_funcs_proto_msgTypes[22]
+	mi := &file_funcs_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1924,7 +2779,7 @@ func (x *Demo_TstOracall_NevszamRecTyp) String() string {
 func (*Demo_TstOracall_NevszamRecTyp) ProtoMessage() {}
 
 func (x *Demo_TstOracall_NevszamRecTyp) ProtoReflect() protoreflect.Message {
-	mi := &file_funcs_proto_msgTypes[22]
+	mi := &file_funcs_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1937,7 +2792,7 @@ func (x *Demo_TstOracall_NevszamRecTyp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo_TstOracall_NevszamRecTyp.ProtoReflect.Descriptor instead.
 func (*Demo_TstOracall_NevszamRecTyp) Descriptor() ([]byte, []int) {
-	return file_funcs_proto_rawDescGZIP(), []int{22}
+	return file_funcs_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *Demo_TstOracall_NevszamRecTyp) GetNev() string {
@@ -1952,6 +2807,96 @@ func (x *Demo_TstOracall_NevszamRecTyp) GetErtek() string {
 		return x.Ertek
 	}
 	return ""
+}
+
+// DEMO.TST_ORACALL.NEVSZAM_TAB_TYP
+type Demo_TstOracall_NevszamTabTyp struct {
+	state         protoimpl.MessageState           `protogen:"open.v1"`
+	Elem          []*Demo_TstOracall_NevszamRecTyp `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TstOracall_NevszamTabTyp) Reset() {
+	*x = Demo_TstOracall_NevszamTabTyp{}
+	mi := &file_funcs_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TstOracall_NevszamTabTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TstOracall_NevszamTabTyp) ProtoMessage() {}
+
+func (x *Demo_TstOracall_NevszamTabTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TstOracall_NevszamTabTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TstOracall_NevszamTabTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *Demo_TstOracall_NevszamTabTyp) GetElem() []*Demo_TstOracall_NevszamRecTyp {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
+}
+
+// DEMO.TST_ORACALL.NUM_TAB_TYP
+type Demo_TstOracall_NumTabTyp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Elem          []string               `protobuf:"bytes,1,rep,name=elem,proto3" json:"elem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Demo_TstOracall_NumTabTyp) Reset() {
+	*x = Demo_TstOracall_NumTabTyp{}
+	mi := &file_funcs_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Demo_TstOracall_NumTabTyp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Demo_TstOracall_NumTabTyp) ProtoMessage() {}
+
+func (x *Demo_TstOracall_NumTabTyp) ProtoReflect() protoreflect.Message {
+	mi := &file_funcs_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Demo_TstOracall_NumTabTyp.ProtoReflect.Descriptor instead.
+func (*Demo_TstOracall_NumTabTyp) Descriptor() ([]byte, []int) {
+	return file_funcs_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *Demo_TstOracall_NumTabTyp) GetElem() []string {
+	if x != nil {
+		return x.Elem
+	}
+	return nil
 }
 
 var file_funcs_proto_extTypes = []protoimpl.ExtensionInfo{
@@ -1994,19 +2939,33 @@ const file_funcs_proto_rawDesc = "" +
 	"\x03num\x18\x01 \x01(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x03num\x12%\n" +
 	"\x03txt\x18\x02 \x01(\tB\x13\x82\xd2\xef\xae\x02\rVARCHAR2(100)R\x03txt\x126\n" +
 	"\x02dt\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\n" +
-	"\x82\xd2\xef\xae\x02\x04DATER\x02dt:\x15\x82\xd2\xef\xae\x02\x0fDEMO.DEMO_OBJ_T\"|\n" +
+	"\x82\xd2\xef\xae\x02\x04DATER\x02dt:\x15\x82\xd2\xef\xae\x02\x0fDEMO.DEMO_OBJ_T\"q\n" +
+	"\x10Demo_DemoObjTabT\x12B\n" +
+	"\x04elem\x18\x01 \x03(\v2\x17.testdata.Demo_DemoObjTB\x15\x82\xd2\xef\xae\x02\x0fDEMO.DEMO_OBJ_TR\x04elem:\x19\x82\xd2\xef\xae\x02\x13DEMO.DEMO_OBJ_TAB_T\"|\n" +
 	"\x19Demo_NestedProbe_InnerRec\x12\x1a\n" +
 	"\x01a\x18\x01 \x01(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x01a\x12 \n" +
-	"\x01b\x18\x02 \x01(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(10)R\x01b:!\x82\xd2\xef\xae\x02\x1bDEMO.NESTED_PROBE.INNER_REC\"\xe1\x01\n" +
+	"\x01b\x18\x02 \x01(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(10)R\x01b:!\x82\xd2\xef\xae\x02\x1bDEMO.NESTED_PROBE.INNER_REC\"`\n" +
+	"\x19Demo_NestedProbe_InnerTab\x12 \n" +
+	"\x04elem\x18\x01 \x03(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x04elem:!\x82\xd2\xef\xae\x02\x1bDEMO.NESTED_PROBE.INNER_TAB\"\xe1\x01\n" +
 	"\x19Demo_NestedProbe_OuterRec\x12T\n" +
 	"\x01x\x18\x01 \x01(\v2#.testdata.Demo_NestedProbe_InnerRecB!\x82\xd2\xef\xae\x02\x1bDEMO.NESTED_PROBE.INNER_RECR\x01x\x12/\n" +
 	"\x01y\x18\x02 \x03(\tB!\x82\xd2\xef\xae\x02\x1bDEMO.NESTED_PROBE.INNER_TABR\x01y\x12\x1a\n" +
-	"\x01z\x18\x03 \x01(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x01z:!\x82\xd2\xef\xae\x02\x1bDEMO.NESTED_PROBE.OUTER_REC\"\xbf\x01\n" +
+	"\x01z\x18\x03 \x01(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x01z:!\x82\xd2\xef\xae\x02\x1bDEMO.NESTED_PROBE.OUTER_REC\"\x9a\x01\n" +
+	"\x19Demo_NestedProbe_OuterTab\x12Z\n" +
+	"\x04elem\x18\x01 \x03(\v2#.testdata.Demo_NestedProbe_OuterRecB!\x82\xd2\xef\xae\x02\x1bDEMO.NESTED_PROBE.OUTER_RECR\x04elem:!\x82\xd2\xef\xae\x02\x1bDEMO.NESTED_PROBE.OUTER_TAB\"\\\n" +
+	"\x17Demo_OracallStub_NumTab\x12 \n" +
+	"\x04elem\x18\x01 \x03(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x04elem:\x1f\x82\xd2\xef\xae\x02\x19DEMO.ORACALL_STUB.NUM_TAB\"\xbf\x01\n" +
 	"\x1aDemo_OracallStub_SimpleRec\x12\x1e\n" +
 	"\x03num\x18\x01 \x01(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x03num\x12%\n" +
 	"\x03txt\x18\x02 \x01(\tB\x13\x82\xd2\xef\xae\x02\rVARCHAR2(100)R\x03txt\x126\n" +
 	"\x02dt\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\n" +
-	"\x82\xd2\xef\xae\x02\x04DATER\x02dt:\"\x82\xd2\xef\xae\x02\x1cDEMO.ORACALL_STUB.SIMPLE_REC\"l\n" +
+	"\x82\xd2\xef\xae\x02\x04DATER\x02dt:\"\x82\xd2\xef\xae\x02\x1cDEMO.ORACALL_STUB.SIMPLE_REC\"\xa5\x01\n" +
+	"\x1dDemo_OracallStub_SimpleRecTab\x12\\\n" +
+	"\x04elem\x18\x01 \x03(\v2$.testdata.Demo_OracallStub_SimpleRecB\"\x82\xd2\xef\xae\x02\x1cDEMO.ORACALL_STUB.SIMPLE_RECR\x04elem:&\x82\xd2\xef\xae\x02 DEMO.ORACALL_STUB.SIMPLE_REC_TAB\"a\n" +
+	"\x17Demo_OracallStub_TxtTab\x12%\n" +
+	"\x04elem\x18\x01 \x03(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(0)R\x04elem:\x1f\x82\xd2\xef\xae\x02\x19DEMO.ORACALL_STUB.TXT_TAB\"i\n" +
+	"\x0fDemo_PairListPy\x12=\n" +
+	"\x04elem\x18\x01 \x03(\v2\x15.testdata.Demo_PairPyB\x12\x82\xd2\xef\xae\x02\fDEMO.PAIR_PYR\x04elem:\x17\x82\xd2\xef\xae\x02\x11DEMO.PAIR_LIST_PY\"l\n" +
 	"\vDemo_PairPy\x12!\n" +
 	"\x03key\x18\x01 \x01(\x05B\x0f\x82\xd2\xef\xae\x02\tNUMBER(3)R\x03key\x12&\n" +
 	"\x05value\x18\x02 \x01(\x03B\x10\x82\xd2\xef\xae\x02\n" +
@@ -2018,11 +2977,15 @@ const file_funcs_proto_rawDesc = "" +
 	"\vDemo_PobjPy\x12 \n" +
 	"\x02id\x18\x01 \x01(\x03B\x10\x82\xd2\xef\xae\x02\n" +
 	"NUMBER(10)R\x02id\x12D\n" +
-	"\x05pairs\x18\x02 \x03(\v2\x15.testdata.Demo_PairPyB\x17\x82\xd2\xef\xae\x02\x11DEMO.PAIR_LIST_PYR\x05pairs:\x12\x82\xd2\xef\xae\x02\fDEMO.POBJ_PY\"\xbf\x01\n" +
+	"\x05pairs\x18\x02 \x03(\v2\x15.testdata.Demo_PairPyB\x17\x82\xd2\xef\xae\x02\x11DEMO.PAIR_LIST_PYR\x05pairs:\x12\x82\xd2\xef\xae\x02\fDEMO.POBJ_PY\"c\n" +
+	"\fDemo_PobjTPy\x12=\n" +
+	"\x04elem\x18\x01 \x03(\v2\x15.testdata.Demo_PobjPyB\x12\x82\xd2\xef\xae\x02\fDEMO.POBJ_PYR\x04elem:\x14\x82\xd2\xef\xae\x02\x0eDEMO.POBJ_T_PY\"\xbf\x01\n" +
 	"\x10Demo_TestCwoRecT\x123\n" +
 	"\vnumberpart1\x18\x01 \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(6)R\vnumberpart1\x124\n" +
 	"\vnumberpart2\x18\x02 \x01(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(10)R\vnumberpart2\x12%\n" +
-	"\x04code\x18\x03 \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(7)R\x04code:\x19\x82\xd2\xef\xae\x02\x13DEMO.TEST_CWO_REC_T\"\xff\x02\n" +
+	"\x04code\x18\x03 \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(7)R\x04code:\x19\x82\xd2\xef\xae\x02\x13DEMO.TEST_CWO_REC_T\"x\n" +
+	"\x10Demo_TestCwoTblT\x12I\n" +
+	"\x04elem\x18\x01 \x03(\v2\x1a.testdata.Demo_TestCwoRecTB\x19\x82\xd2\xef\xae\x02\x13DEMO.TEST_CWO_REC_TR\x04elem:\x19\x82\xd2\xef\xae\x02\x13DEMO.TEST_CWO_TBL_T\"\xff\x02\n" +
 	"\x19Demo_TestMenuRec_3C6Fc7B6\x12/\n" +
 	"\bmenudesc\x18\x01 \x01(\tB\x13\x82\xd2\xef\xae\x02\rVARCHAR2(200)R\bmenudesc\x12,\n" +
 	"\n" +
@@ -2032,19 +2995,27 @@ const file_funcs_proto_rawDesc = "" +
 	"\amenuurl\x18\x04 \x01(\tB\x13\x82\xd2\xef\xae\x02\rVARCHAR2(200)R\amenuurl\x12$\n" +
 	"\x06menuid\x18\x05 \x01(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x06menuid\x12*\n" +
 	"\tmenuorder\x18\x06 \x01(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\tmenuorder\x123\n" +
-	"\rmenueventlist\x18\a \x01(\tB\r\x82\xd2\xef\xae\x02\aCHAR(1)R\rmenueventlist:!\x82\xd2\xef\xae\x02\x1bDEMO.TEST_MENU_REC_3C6FC7B6\"\x81\x02\n" +
+	"\rmenueventlist\x18\a \x01(\tB\r\x82\xd2\xef\xae\x02\aCHAR(1)R\rmenueventlist:!\x82\xd2\xef\xae\x02\x1bDEMO.TEST_MENU_REC_3C6FC7B6\"n\n" +
+	"\x19Demo_TestPkgObj_IntTabTyp\x12,\n" +
+	"\x04elem\x18\x01 \x03(\x05B\x18\x82\xd2\xef\xae\x02\x12PL/SQL PLS INTEGERR\x04elem:#\x82\xd2\xef\xae\x02\x1dDEMO.TEST_PKG_OBJ.INT_TAB_TYP\"\x81\x02\n" +
 	"\x16Demo_TestPkgObj_RecTyp\x12*\n" +
 	"\x03int\x18\x01 \x01(\x05B\x18\x82\xd2\xef\xae\x02\x12PL/SQL PLS INTEGERR\x03int\x12\x1e\n" +
 	"\x03num\x18\x02 \x01(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x03num\x12$\n" +
 	"\x02vc\x18\x03 \x01(\tB\x14\x82\xd2\xef\xae\x02\x0eVARCHAR2(1000)R\x02vc\x12\x1c\n" +
 	"\x01c\x18\x04 \x01(\tB\x0e\x82\xd2\xef\xae\x02\bCHAR(10)R\x01c\x126\n" +
 	"\x02dt\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\n" +
-	"\x82\xd2\xef\xae\x02\x04DATER\x02dt:\x1f\x82\xd2\xef\xae\x02\x19DEMO.TEST_PKG_OBJ.REC_TYP\"\xb5\x01\n" +
+	"\x82\xd2\xef\xae\x02\x04DATER\x02dt:\x1f\x82\xd2\xef\xae\x02\x19DEMO.TEST_PKG_OBJ.REC_TYP\"\x90\x01\n" +
+	"\x16Demo_TestPkgObj_TabTyp\x12U\n" +
+	"\x04elem\x18\x01 \x03(\v2 .testdata.Demo_TestPkgObj_RecTypB\x1f\x82\xd2\xef\xae\x02\x19DEMO.TEST_PKG_OBJ.REC_TYPR\x04elem:\x1f\x82\xd2\xef\xae\x02\x19DEMO.TEST_PKG_OBJ.TAB_TYP\"]\n" +
+	"\x13Demo_TestQobjArrTyp\x12(\n" +
+	"\x04elem\x18\x01 \x03(\tB\x14\x82\xd2\xef\xae\x02\x0eVARCHAR2(1000)R\x04elem:\x1c\x82\xd2\xef\xae\x02\x16DEMO.TEST_QOBJ_ARR_TYP\"\xb5\x01\n" +
 	"\x10Demo_TestQobjTyp\x12)\n" +
 	"\x06f_vc20\x18\x01 \x01(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(20)R\x05fVc20\x12!\n" +
 	"\x05f_num\x18\x02 \x01(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x04fNum\x129\n" +
 	"\x04f_dt\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\n" +
-	"\x82\xd2\xef\xae\x02\x04DATER\x03fDt:\x18\x82\xd2\xef\xae\x02\x12DEMO.TEST_QOBJ_TYP\"\x91\x01\n" +
+	"\x82\xd2\xef\xae\x02\x04DATER\x03fDt:\x18\x82\xd2\xef\xae\x02\x12DEMO.TEST_QOBJ_TYP\"b\n" +
+	"\x17Demo_TestSubtypecloseLt\x12&\n" +
+	"\x04elem\x18\x01 \x03(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(30)R\x04elem:\x1f\x82\xd2\xef\xae\x02\x19DEMO.TEST_SUBTYPECLOSE_LT\"\x91\x01\n" +
 	"\x17Demo_TestSubtypecloseOt\x12 \n" +
 	"\x02id\x18\x01 \x01(\x03B\x10\x82\xd2\xef\xae\x02\n" +
 	"NUMBER(10)R\x02id\x123\n" +
@@ -2089,7 +3060,9 @@ const file_funcs_proto_rawDesc = "" +
 	"\n" +
 	"fed_bejegy\x18\n" +
 	" \x01(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(10)R\tfedBejegy\x12/\n" +
-	"\tbizt_nyil\x18\v \x01(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(10)R\bbiztNyil:(\x82\xd2\xef\xae\x02\"DEMO.TST_ORACALL.ENGEDMENY_REC_TYP\"\x93\x05\n" +
+	"\tbizt_nyil\x18\v \x01(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(10)R\bbiztNyil:(\x82\xd2\xef\xae\x02\"DEMO.TST_ORACALL.ENGEDMENY_REC_TYP\"\xb4\x01\n" +
+	"\x1fDemo_TstOracall_EngedmenyTabTyp\x12g\n" +
+	"\x04elem\x18\x01 \x03(\v2).testdata.Demo_TstOracall_EngedmenyRecTypB(\x82\xd2\xef\xae\x02\"DEMO.TST_ORACALL.ENGEDMENY_REC_TYPR\x04elem:(\x82\xd2\xef\xae\x02\"DEMO.TST_ORACALL.ENGEDMENY_TAB_TYP\"\x93\x05\n" +
 	"\x1eDemo_TstOracall_GepjarmuRecTyp\x12)\n" +
 	"\x06jelleg\x18\x01 \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(2)R\x06jelleg\x12.\n" +
 	"\brendszam\x18\x02 \x01(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(11)R\brendszam\x12<\n" +
@@ -2106,7 +3079,11 @@ const file_funcs_proto_rawDesc = "" +
 	"\rtulajdon_visz\x18\v \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(1)R\ftulajdonVisz:'\x82\xd2\xef\xae\x02!DEMO.TST_ORACALL.GEPJARMU_REC_TYP\"\xa4\x01\n" +
 	"\x1aDemo_TstOracall_HibaRecTyp\x124\n" +
 	"\bhibaszam\x18\x01 \x01(\x05B\x18\x82\xd2\xef\xae\x02\x12PL/SQL PLS INTEGERR\bhibaszam\x12+\n" +
-	"\x06szoveg\x18\x02 \x01(\tB\x13\x82\xd2\xef\xae\x02\rVARCHAR2(100)R\x06szoveg:#\x82\xd2\xef\xae\x02\x1dDEMO.TST_ORACALL.HIBA_REC_TYP\"\xba\x01\n" +
+	"\x06szoveg\x18\x02 \x01(\tB\x13\x82\xd2\xef\xae\x02\rVARCHAR2(100)R\x06szoveg:#\x82\xd2\xef\xae\x02\x1dDEMO.TST_ORACALL.HIBA_REC_TYP\"\xa0\x01\n" +
+	"\x1aDemo_TstOracall_HibaTabTyp\x12]\n" +
+	"\x04elem\x18\x01 \x03(\v2$.testdata.Demo_TstOracall_HibaRecTypB#\x82\xd2\xef\xae\x02\x1dDEMO.TST_ORACALL.HIBA_REC_TYPR\x04elem:#\x82\xd2\xef\xae\x02\x1dDEMO.TST_ORACALL.HIBA_TAB_TYP\"t\n" +
+	" Demo_TstOracall_KedvezmenyTabTyp\x12%\n" +
+	"\x04elem\x18\x01 \x03(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(0)R\x04elem:)\x82\xd2\xef\xae\x02#DEMO.TST_ORACALL.KEDVEZMENY_TAB_TYP\"\xba\x01\n" +
 	" Demo_TstOracall_KotvenyGfbRecTyp\x123\n" +
 	"\bbm_tipus\x18\x01 \x01(\x05B\x18\x82\xd2\xef\xae\x02\x12PL/SQL PLS INTEGERR\abmTipus\x125\n" +
 	"\tkotes_oka\x18\x02 \x01(\x05B\x18\x82\xd2\xef\xae\x02\x12PL/SQL PLS INTEGERR\bkotesOka:*\x82\xd2\xef\xae\x02$DEMO.TST_ORACALL.KOTVENY_GFB_REC_TYP\"\x9d\b\n" +
@@ -2144,7 +3121,9 @@ const file_funcs_proto_rawDesc = "" +
 	"\x03num\x18\x01 \x01(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x03num\x126\n" +
 	"\x02dt\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\n" +
 	"\x82\xd2\xef\xae\x02\x04DATER\x02dt\x12(\n" +
-	"\x04text\x18\x03 \x01(\tB\x14\x82\xd2\xef\xae\x02\x0eVARCHAR2(1000)R\x04text:\"\x82\xd2\xef\xae\x02\x1cDEMO.TST_ORACALL.MIX_REC_TYP\"\x8c\x06\n" +
+	"\x04text\x18\x03 \x01(\tB\x14\x82\xd2\xef\xae\x02\x0eVARCHAR2(1000)R\x04text:\"\x82\xd2\xef\xae\x02\x1cDEMO.TST_ORACALL.MIX_REC_TYP\"\x9c\x01\n" +
+	"\x19Demo_TstOracall_MixTabTyp\x12[\n" +
+	"\x04elem\x18\x01 \x03(\v2#.testdata.Demo_TstOracall_MixRecTypB\"\x82\xd2\xef\xae\x02\x1cDEMO.TST_ORACALL.MIX_REC_TYPR\x04elem:\"\x82\xd2\xef\xae\x02\x1cDEMO.TST_ORACALL.MIX_TAB_TYP\"\x8c\x06\n" +
 	"\x1cDemo_TstOracall_ModCimRecTyp\x12,\n" +
 	"\x04ktid\x18\x01 \x01(\x05B\x18\x82\xd2\xef\xae\x02\x12PL/SQL PLS INTEGERR\x04ktid\x12-\n" +
 	"\bhazszam1\x18\x02 \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(5)R\bhazszam1\x12-\n" +
@@ -2163,7 +3142,9 @@ const file_funcs_proto_rawDesc = "" +
 	"\fkulf_hszajto\x18\r \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(5)R\vkulfHszajto\x120\n" +
 	"\n" +
 	"kulf_egyeb\x18\x0e \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(5)R\tkulfEgyeb\x12*\n" +
-	"\akulf_pf\x18\x0f \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(5)R\x06kulfPf:&\x82\xd2\xef\xae\x02 DEMO.TST_ORACALL.MOD_CIM_REC_TYP\"\xe7\n" +
+	"\akulf_pf\x18\x0f \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(5)R\x06kulfPf:&\x82\xd2\xef\xae\x02 DEMO.TST_ORACALL.MOD_CIM_REC_TYP\"\xaa\x01\n" +
+	"\x1cDemo_TstOracall_ModCimTabTyp\x12b\n" +
+	"\x04elem\x18\x01 \x03(\v2&.testdata.Demo_TstOracall_ModCimRecTypB&\x82\xd2\xef\xae\x02 DEMO.TST_ORACALL.MOD_CIM_REC_TYPR\x04elem:&\x82\xd2\xef\xae\x02 DEMO.TST_ORACALL.MOD_CIM_TAB_TYP\"\xe7\n" +
 	"\n" +
 	"\x1fDemo_TstOracall_ModUgyfelRecTyp\x12#\n" +
 	"\x03nem\x18\x01 \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(1)R\x03nem\x120\n" +
@@ -2200,10 +3181,16 @@ const file_funcs_proto_rawDesc = "" +
 	"\x0ecegjegyzekszam\x18\x17 \x01(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(25)R\x0ecegjegyzekszam\x12/\n" +
 	"\tallampolg\x18\x18 \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(1)R\tallampolg\x12,\n" +
 	"\btart_eng\x18\x19 \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(1)R\atartEng\x12-\n" +
-	"\bpublikus\x18\x1a \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(1)R\bpublikus:)\x82\xd2\xef\xae\x02#DEMO.TST_ORACALL.MOD_UGYFEL_REC_TYP\"\x97\x01\n" +
+	"\bpublikus\x18\x1a \x01(\tB\x11\x82\xd2\xef\xae\x02\vVARCHAR2(1)R\bpublikus:)\x82\xd2\xef\xae\x02#DEMO.TST_ORACALL.MOD_UGYFEL_REC_TYP\"\xb6\x01\n" +
+	"\x1fDemo_TstOracall_ModUgyfelTabTyp\x12h\n" +
+	"\x04elem\x18\x01 \x03(\v2).testdata.Demo_TstOracall_ModUgyfelRecTypB)\x82\xd2\xef\xae\x02#DEMO.TST_ORACALL.MOD_UGYFEL_REC_TYPR\x04elem:)\x82\xd2\xef\xae\x02#DEMO.TST_ORACALL.MOD_UGYFEL_TAB_TYP\"\x97\x01\n" +
 	"\x1dDemo_TstOracall_NevszamRecTyp\x12$\n" +
 	"\x03nev\x18\x01 \x01(\tB\x12\x82\xd2\xef\xae\x02\fVARCHAR2(80)R\x03nev\x12(\n" +
-	"\x05ertek\x18\x02 \x01(\tB\x12\x82\xd2\xef\xae\x02\fNUMBER(12,2)R\x05ertek:&\x82\xd2\xef\xae\x02 DEMO.TST_ORACALL.NEVSZAM_REC_TYP:R\n" +
+	"\x05ertek\x18\x02 \x01(\tB\x12\x82\xd2\xef\xae\x02\fNUMBER(12,2)R\x05ertek:&\x82\xd2\xef\xae\x02 DEMO.TST_ORACALL.NEVSZAM_REC_TYP\"\xac\x01\n" +
+	"\x1dDemo_TstOracall_NevszamTabTyp\x12c\n" +
+	"\x04elem\x18\x01 \x03(\v2'.testdata.Demo_TstOracall_NevszamRecTypB&\x82\xd2\xef\xae\x02 DEMO.TST_ORACALL.NEVSZAM_REC_TYPR\x04elem:&\x82\xd2\xef\xae\x02 DEMO.TST_ORACALL.NEVSZAM_TAB_TYP\"a\n" +
+	"\x19Demo_TstOracall_NumTabTyp\x12 \n" +
+	"\x04elem\x18\x01 \x03(\tB\f\x82\xd2\xef\xae\x02\x06NUMBERR\x04elem:\"\x82\xd2\xef\xae\x02\x1cDEMO.TST_ORACALL.NUM_TAB_TYP:R\n" +
 	"\x13oracall_object_type\x12\x1f.google.protobuf.MessageOptions\x18\xa0\xfa\xed% \x01(\tR\x11oracallObjectType:N\n" +
 	"\x12oracall_field_type\x12\x1d.google.protobuf.FieldOptions\x18\xa0\xfa\xed% \x01(\tR\x10oracallFieldTypeB2Z0github.com/tgulacsi/oracall/lib/objects/testdatab\x06proto3"
 
@@ -2219,64 +3206,98 @@ func file_funcs_proto_rawDescGZIP() []byte {
 	return file_funcs_proto_rawDescData
 }
 
-var file_funcs_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_funcs_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_funcs_proto_goTypes = []any{
 	(*Demo_DemoObjT)(nil),                        // 0: testdata.Demo_DemoObjT
-	(*Demo_NestedProbe_InnerRec)(nil),            // 1: testdata.Demo_NestedProbe_InnerRec
-	(*Demo_NestedProbe_OuterRec)(nil),            // 2: testdata.Demo_NestedProbe_OuterRec
-	(*Demo_OracallStub_SimpleRec)(nil),           // 3: testdata.Demo_OracallStub_SimpleRec
-	(*Demo_PairPy)(nil),                          // 4: testdata.Demo_PairPy
-	(*Demo_PairPy2)(nil),                         // 5: testdata.Demo_PairPy2
-	(*Demo_PobjPy)(nil),                          // 6: testdata.Demo_PobjPy
-	(*Demo_TestCwoRecT)(nil),                     // 7: testdata.Demo_TestCwoRecT
-	(*Demo_TestMenuRec_3C6Fc7B6)(nil),            // 8: testdata.Demo_TestMenuRec_3C6Fc7B6
-	(*Demo_TestPkgObj_RecTyp)(nil),               // 9: testdata.Demo_TestPkgObj_RecTyp
-	(*Demo_TestQobjTyp)(nil),                     // 10: testdata.Demo_TestQobjTyp
-	(*Demo_TestSubtypecloseOt)(nil),              // 11: testdata.Demo_TestSubtypecloseOt
-	(*Demo_TestTypecloseT)(nil),                  // 12: testdata.Demo_TestTypecloseT
-	(*Demo_TstOracall_BonuszElozmenyRecTyp)(nil), // 13: testdata.Demo_TstOracall_BonuszElozmenyRecTyp
-	(*Demo_TstOracall_EngedmenyRecTyp)(nil),      // 14: testdata.Demo_TstOracall_EngedmenyRecTyp
-	(*Demo_TstOracall_GepjarmuRecTyp)(nil),       // 15: testdata.Demo_TstOracall_GepjarmuRecTyp
-	(*Demo_TstOracall_HibaRecTyp)(nil),           // 16: testdata.Demo_TstOracall_HibaRecTyp
-	(*Demo_TstOracall_KotvenyGfbRecTyp)(nil),     // 17: testdata.Demo_TstOracall_KotvenyGfbRecTyp
-	(*Demo_TstOracall_KotvenyRecTyp)(nil),        // 18: testdata.Demo_TstOracall_KotvenyRecTyp
-	(*Demo_TstOracall_MixRecTyp)(nil),            // 19: testdata.Demo_TstOracall_MixRecTyp
-	(*Demo_TstOracall_ModCimRecTyp)(nil),         // 20: testdata.Demo_TstOracall_ModCimRecTyp
-	(*Demo_TstOracall_ModUgyfelRecTyp)(nil),      // 21: testdata.Demo_TstOracall_ModUgyfelRecTyp
-	(*Demo_TstOracall_NevszamRecTyp)(nil),        // 22: testdata.Demo_TstOracall_NevszamRecTyp
-	(*timestamppb.Timestamp)(nil),                // 23: google.protobuf.Timestamp
-	(*descriptorpb.MessageOptions)(nil),          // 24: google.protobuf.MessageOptions
-	(*descriptorpb.FieldOptions)(nil),            // 25: google.protobuf.FieldOptions
+	(*Demo_DemoObjTabT)(nil),                     // 1: testdata.Demo_DemoObjTabT
+	(*Demo_NestedProbe_InnerRec)(nil),            // 2: testdata.Demo_NestedProbe_InnerRec
+	(*Demo_NestedProbe_InnerTab)(nil),            // 3: testdata.Demo_NestedProbe_InnerTab
+	(*Demo_NestedProbe_OuterRec)(nil),            // 4: testdata.Demo_NestedProbe_OuterRec
+	(*Demo_NestedProbe_OuterTab)(nil),            // 5: testdata.Demo_NestedProbe_OuterTab
+	(*Demo_OracallStub_NumTab)(nil),              // 6: testdata.Demo_OracallStub_NumTab
+	(*Demo_OracallStub_SimpleRec)(nil),           // 7: testdata.Demo_OracallStub_SimpleRec
+	(*Demo_OracallStub_SimpleRecTab)(nil),        // 8: testdata.Demo_OracallStub_SimpleRecTab
+	(*Demo_OracallStub_TxtTab)(nil),              // 9: testdata.Demo_OracallStub_TxtTab
+	(*Demo_PairListPy)(nil),                      // 10: testdata.Demo_PairListPy
+	(*Demo_PairPy)(nil),                          // 11: testdata.Demo_PairPy
+	(*Demo_PairPy2)(nil),                         // 12: testdata.Demo_PairPy2
+	(*Demo_PobjPy)(nil),                          // 13: testdata.Demo_PobjPy
+	(*Demo_PobjTPy)(nil),                         // 14: testdata.Demo_PobjTPy
+	(*Demo_TestCwoRecT)(nil),                     // 15: testdata.Demo_TestCwoRecT
+	(*Demo_TestCwoTblT)(nil),                     // 16: testdata.Demo_TestCwoTblT
+	(*Demo_TestMenuRec_3C6Fc7B6)(nil),            // 17: testdata.Demo_TestMenuRec_3C6Fc7B6
+	(*Demo_TestPkgObj_IntTabTyp)(nil),            // 18: testdata.Demo_TestPkgObj_IntTabTyp
+	(*Demo_TestPkgObj_RecTyp)(nil),               // 19: testdata.Demo_TestPkgObj_RecTyp
+	(*Demo_TestPkgObj_TabTyp)(nil),               // 20: testdata.Demo_TestPkgObj_TabTyp
+	(*Demo_TestQobjArrTyp)(nil),                  // 21: testdata.Demo_TestQobjArrTyp
+	(*Demo_TestQobjTyp)(nil),                     // 22: testdata.Demo_TestQobjTyp
+	(*Demo_TestSubtypecloseLt)(nil),              // 23: testdata.Demo_TestSubtypecloseLt
+	(*Demo_TestSubtypecloseOt)(nil),              // 24: testdata.Demo_TestSubtypecloseOt
+	(*Demo_TestTypecloseT)(nil),                  // 25: testdata.Demo_TestTypecloseT
+	(*Demo_TstOracall_BonuszElozmenyRecTyp)(nil), // 26: testdata.Demo_TstOracall_BonuszElozmenyRecTyp
+	(*Demo_TstOracall_EngedmenyRecTyp)(nil),      // 27: testdata.Demo_TstOracall_EngedmenyRecTyp
+	(*Demo_TstOracall_EngedmenyTabTyp)(nil),      // 28: testdata.Demo_TstOracall_EngedmenyTabTyp
+	(*Demo_TstOracall_GepjarmuRecTyp)(nil),       // 29: testdata.Demo_TstOracall_GepjarmuRecTyp
+	(*Demo_TstOracall_HibaRecTyp)(nil),           // 30: testdata.Demo_TstOracall_HibaRecTyp
+	(*Demo_TstOracall_HibaTabTyp)(nil),           // 31: testdata.Demo_TstOracall_HibaTabTyp
+	(*Demo_TstOracall_KedvezmenyTabTyp)(nil),     // 32: testdata.Demo_TstOracall_KedvezmenyTabTyp
+	(*Demo_TstOracall_KotvenyGfbRecTyp)(nil),     // 33: testdata.Demo_TstOracall_KotvenyGfbRecTyp
+	(*Demo_TstOracall_KotvenyRecTyp)(nil),        // 34: testdata.Demo_TstOracall_KotvenyRecTyp
+	(*Demo_TstOracall_MixRecTyp)(nil),            // 35: testdata.Demo_TstOracall_MixRecTyp
+	(*Demo_TstOracall_MixTabTyp)(nil),            // 36: testdata.Demo_TstOracall_MixTabTyp
+	(*Demo_TstOracall_ModCimRecTyp)(nil),         // 37: testdata.Demo_TstOracall_ModCimRecTyp
+	(*Demo_TstOracall_ModCimTabTyp)(nil),         // 38: testdata.Demo_TstOracall_ModCimTabTyp
+	(*Demo_TstOracall_ModUgyfelRecTyp)(nil),      // 39: testdata.Demo_TstOracall_ModUgyfelRecTyp
+	(*Demo_TstOracall_ModUgyfelTabTyp)(nil),      // 40: testdata.Demo_TstOracall_ModUgyfelTabTyp
+	(*Demo_TstOracall_NevszamRecTyp)(nil),        // 41: testdata.Demo_TstOracall_NevszamRecTyp
+	(*Demo_TstOracall_NevszamTabTyp)(nil),        // 42: testdata.Demo_TstOracall_NevszamTabTyp
+	(*Demo_TstOracall_NumTabTyp)(nil),            // 43: testdata.Demo_TstOracall_NumTabTyp
+	(*timestamppb.Timestamp)(nil),                // 44: google.protobuf.Timestamp
+	(*descriptorpb.MessageOptions)(nil),          // 45: google.protobuf.MessageOptions
+	(*descriptorpb.FieldOptions)(nil),            // 46: google.protobuf.FieldOptions
 }
 var file_funcs_proto_depIdxs = []int32{
-	23, // 0: testdata.Demo_DemoObjT.dt:type_name -> google.protobuf.Timestamp
-	1,  // 1: testdata.Demo_NestedProbe_OuterRec.x:type_name -> testdata.Demo_NestedProbe_InnerRec
-	23, // 2: testdata.Demo_OracallStub_SimpleRec.dt:type_name -> google.protobuf.Timestamp
-	4,  // 3: testdata.Demo_PobjPy.pairs:type_name -> testdata.Demo_PairPy
-	23, // 4: testdata.Demo_TestPkgObj_RecTyp.dt:type_name -> google.protobuf.Timestamp
-	23, // 5: testdata.Demo_TestQobjTyp.f_dt:type_name -> google.protobuf.Timestamp
-	23, // 6: testdata.Demo_TstOracall_BonuszElozmenyRecTyp.szerkot:type_name -> google.protobuf.Timestamp
-	23, // 7: testdata.Demo_TstOracall_BonuszElozmenyRecTyp.szervege:type_name -> google.protobuf.Timestamp
-	23, // 8: testdata.Demo_TstOracall_EngedmenyRecTyp.engedm_kezdet:type_name -> google.protobuf.Timestamp
-	23, // 9: testdata.Demo_TstOracall_EngedmenyRecTyp.engedm_veg:type_name -> google.protobuf.Timestamp
-	23, // 10: testdata.Demo_TstOracall_GepjarmuRecTyp.tulajdon_ido:type_name -> google.protobuf.Timestamp
-	23, // 11: testdata.Demo_TstOracall_KotvenyRecTyp.szerkot:type_name -> google.protobuf.Timestamp
-	23, // 12: testdata.Demo_TstOracall_KotvenyRecTyp.szerlejar:type_name -> google.protobuf.Timestamp
-	23, // 13: testdata.Demo_TstOracall_KotvenyRecTyp.kockezd:type_name -> google.protobuf.Timestamp
-	23, // 14: testdata.Demo_TstOracall_KotvenyRecTyp.btkezd:type_name -> google.protobuf.Timestamp
-	23, // 15: testdata.Demo_TstOracall_KotvenyRecTyp.halaszt_kockezd:type_name -> google.protobuf.Timestamp
-	23, // 16: testdata.Demo_TstOracall_KotvenyRecTyp.halaszt_dijfiz:type_name -> google.protobuf.Timestamp
-	23, // 17: testdata.Demo_TstOracall_KotvenyRecTyp.evfordulo:type_name -> google.protobuf.Timestamp
-	23, // 18: testdata.Demo_TstOracall_MixRecTyp.dt:type_name -> google.protobuf.Timestamp
-	23, // 19: testdata.Demo_TstOracall_ModUgyfelRecTyp.szuldat:type_name -> google.protobuf.Timestamp
-	23, // 20: testdata.Demo_TstOracall_ModUgyfelRecTyp.jogositvany_kelte:type_name -> google.protobuf.Timestamp
-	24, // 21: testdata.oracall_object_type:extendee -> google.protobuf.MessageOptions
-	25, // 22: testdata.oracall_field_type:extendee -> google.protobuf.FieldOptions
-	23, // [23:23] is the sub-list for method output_type
-	23, // [23:23] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	21, // [21:23] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	44, // 0: testdata.Demo_DemoObjT.dt:type_name -> google.protobuf.Timestamp
+	0,  // 1: testdata.Demo_DemoObjTabT.elem:type_name -> testdata.Demo_DemoObjT
+	2,  // 2: testdata.Demo_NestedProbe_OuterRec.x:type_name -> testdata.Demo_NestedProbe_InnerRec
+	4,  // 3: testdata.Demo_NestedProbe_OuterTab.elem:type_name -> testdata.Demo_NestedProbe_OuterRec
+	44, // 4: testdata.Demo_OracallStub_SimpleRec.dt:type_name -> google.protobuf.Timestamp
+	7,  // 5: testdata.Demo_OracallStub_SimpleRecTab.elem:type_name -> testdata.Demo_OracallStub_SimpleRec
+	11, // 6: testdata.Demo_PairListPy.elem:type_name -> testdata.Demo_PairPy
+	11, // 7: testdata.Demo_PobjPy.pairs:type_name -> testdata.Demo_PairPy
+	13, // 8: testdata.Demo_PobjTPy.elem:type_name -> testdata.Demo_PobjPy
+	15, // 9: testdata.Demo_TestCwoTblT.elem:type_name -> testdata.Demo_TestCwoRecT
+	44, // 10: testdata.Demo_TestPkgObj_RecTyp.dt:type_name -> google.protobuf.Timestamp
+	19, // 11: testdata.Demo_TestPkgObj_TabTyp.elem:type_name -> testdata.Demo_TestPkgObj_RecTyp
+	44, // 12: testdata.Demo_TestQobjTyp.f_dt:type_name -> google.protobuf.Timestamp
+	44, // 13: testdata.Demo_TstOracall_BonuszElozmenyRecTyp.szerkot:type_name -> google.protobuf.Timestamp
+	44, // 14: testdata.Demo_TstOracall_BonuszElozmenyRecTyp.szervege:type_name -> google.protobuf.Timestamp
+	44, // 15: testdata.Demo_TstOracall_EngedmenyRecTyp.engedm_kezdet:type_name -> google.protobuf.Timestamp
+	44, // 16: testdata.Demo_TstOracall_EngedmenyRecTyp.engedm_veg:type_name -> google.protobuf.Timestamp
+	27, // 17: testdata.Demo_TstOracall_EngedmenyTabTyp.elem:type_name -> testdata.Demo_TstOracall_EngedmenyRecTyp
+	44, // 18: testdata.Demo_TstOracall_GepjarmuRecTyp.tulajdon_ido:type_name -> google.protobuf.Timestamp
+	30, // 19: testdata.Demo_TstOracall_HibaTabTyp.elem:type_name -> testdata.Demo_TstOracall_HibaRecTyp
+	44, // 20: testdata.Demo_TstOracall_KotvenyRecTyp.szerkot:type_name -> google.protobuf.Timestamp
+	44, // 21: testdata.Demo_TstOracall_KotvenyRecTyp.szerlejar:type_name -> google.protobuf.Timestamp
+	44, // 22: testdata.Demo_TstOracall_KotvenyRecTyp.kockezd:type_name -> google.protobuf.Timestamp
+	44, // 23: testdata.Demo_TstOracall_KotvenyRecTyp.btkezd:type_name -> google.protobuf.Timestamp
+	44, // 24: testdata.Demo_TstOracall_KotvenyRecTyp.halaszt_kockezd:type_name -> google.protobuf.Timestamp
+	44, // 25: testdata.Demo_TstOracall_KotvenyRecTyp.halaszt_dijfiz:type_name -> google.protobuf.Timestamp
+	44, // 26: testdata.Demo_TstOracall_KotvenyRecTyp.evfordulo:type_name -> google.protobuf.Timestamp
+	44, // 27: testdata.Demo_TstOracall_MixRecTyp.dt:type_name -> google.protobuf.Timestamp
+	35, // 28: testdata.Demo_TstOracall_MixTabTyp.elem:type_name -> testdata.Demo_TstOracall_MixRecTyp
+	37, // 29: testdata.Demo_TstOracall_ModCimTabTyp.elem:type_name -> testdata.Demo_TstOracall_ModCimRecTyp
+	44, // 30: testdata.Demo_TstOracall_ModUgyfelRecTyp.szuldat:type_name -> google.protobuf.Timestamp
+	44, // 31: testdata.Demo_TstOracall_ModUgyfelRecTyp.jogositvany_kelte:type_name -> google.protobuf.Timestamp
+	39, // 32: testdata.Demo_TstOracall_ModUgyfelTabTyp.elem:type_name -> testdata.Demo_TstOracall_ModUgyfelRecTyp
+	41, // 33: testdata.Demo_TstOracall_NevszamTabTyp.elem:type_name -> testdata.Demo_TstOracall_NevszamRecTyp
+	45, // 34: testdata.oracall_object_type:extendee -> google.protobuf.MessageOptions
+	46, // 35: testdata.oracall_field_type:extendee -> google.protobuf.FieldOptions
+	36, // [36:36] is the sub-list for method output_type
+	36, // [36:36] is the sub-list for method input_type
+	36, // [36:36] is the sub-list for extension type_name
+	34, // [34:36] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_funcs_proto_init() }
@@ -2290,7 +3311,7 @@ func file_funcs_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_funcs_proto_rawDesc), len(file_funcs_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   44,
 			NumExtensions: 2,
 			NumServices:   0,
 		},

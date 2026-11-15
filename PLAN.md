@@ -124,6 +124,17 @@ public protobuf/gRPC service contract.
   NULL nested-record attribute comes back as `nil` or a zero-valued record,
   never partially populated; an unassigned declared local keeps empty/NULL
   collections.
+- **Phase 3, first slice (converter emission, no call-site switch)**:
+  **done** — converter/proto emission is now a library API
+  (`objects.WriteTypesProto`, `objects.WriteOraConverters`,
+  `objects.WriteFiles`) instead of test-only code, and the new
+  `oracall objects` subcommand writes the pair `<pkg>.proto` + `<pkg>_ora.go`
+  from either a live catalog or a types JSON snapshot. Nothing binds through it
+  yet: generated callers are unchanged. The committed
+  `lib/objects/testdata/funcs.proto` / `funcs_ora.go` golden is now
+  regenerated through the same writer and covers collection wrappers too;
+  Oracle-free tests assert the golden, the artifact pair, and that the pair
+  compiles with `go build`.
 - Phases 2 (object implementation), 3–5: pending.
 
 ## Why

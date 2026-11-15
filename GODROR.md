@@ -253,6 +253,15 @@ same. At minimum, document the receiver requirement on `ObjectWriter`.
 and `func (x *T) Scan(any) error`; the E2E pins the interface set with
 compile-time assertions.
 
+**Side effect of the workaround.** Because `T` here is a `protoc-gen-go`
+message, the value receivers make `go vet` report `copylocks` for every
+generated converter ("passes lock by value: … contains protoimpl.MessageState
+contains sync.Mutex"). The code works, and the copy is short-lived, but
+vet-clean generated code is only possible once the driver checks the interfaces
+before dereferencing (pointer receivers then work too). Reproduced with the
+generated `funcs_ora.go` against v0.51.6-0.20261108103743-d5815217c841; also
+recorded in [PLAN.md](PLAN.md) as a generated-code limitation.
+
 ## 4. Untyped `*godror.Object` OUT destination fails with DPI-1021
 
 Binding an OUT destination that is a bare `new(godror.Object)` gives

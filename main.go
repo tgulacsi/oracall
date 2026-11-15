@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json/v2"
 	"errors"
 	"flag"
 	"fmt"
@@ -34,6 +35,7 @@ import (
 
 	custom "github.com/tgulacsi/oracall/custom"
 	oracall "github.com/tgulacsi/oracall/lib"
+	"github.com/tgulacsi/oracall/lib/objects"
 	"github.com/tgulacsi/oracall/source"
 
 	// for Oracle-specific drivers
@@ -419,11 +421,77 @@ func Main() error {
 		},
 	}
 
+	flags = flag.NewFlagSet("objects", flag.ContinueOnError)
+	flagObjectsTypes := flags.String("types", "", "types JSON snapshot to read (default: live catalog via -connect)")
+	flagObjectsPkg := flags.String("pkg", "", "protobuf/Go package name; for the live catalog also the PL/SQL package to read (required)")
+	flagObjectsOut := flags.String("out", "", "output directory for <pkg>.proto and <pkg>_ora.go (required)")
+	flagObjectsGoPkg := flags.String("go-package", "", "protobuf go_package import path (default: derived from -out)")
+	objectsCmd := cli.Command{Name: "objects", Flags: flags,
+		Exec: func(ctx context.Context, state *cli.State) error {
+			if *flagObjectsOut == "" {
+				return errors.New("-out is required")
+			}
+			if *flagObjectsPkg == "" {
+				return errors.New("-pkg is required")
+			}
+			var tt *objects.Types
+			var names []string
+			if *flagObjectsTypes != "" {
+				fh, err := os.Open(*flagObjectsTypes)
+				if err != nil {
+					return fmt.Errorf("open %s: %w", *flagObjectsTypes, err)
+				}
+				tt = new(objects.Types)
+				err = json.UnmarshalRead(fh, tt)
+				if closeErr := fh.Close(); err == nil && closeErr != nil {
+					err = closeErr
+				}
+				if err != nil {
+					return fmt.Errorf("read %s: %w", *flagObjectsTypes, err)
+				}
+				names, err = tt.Names(ctx)
+				if err != nil {
+					return fmt.Errorf("names: %w", err)
+				}
+			} else {
+				if db == nil {
+					return errors.New("-connect or -types is required")
+				}
+				var err error
+				if tt, err = objects.NewTypes(ctx, db); err != nil {
+					return fmt.Errorf("read types: %w", err)
+				}
+				names, err = tt.Names(ctx, *flagObjectsPkg)
+				if err != nil {
+					return fmt.Errorf("names %q: %w", *flagObjectsPkg, err)
+				}
+			}
+			goPackage := *flagObjectsGoPkg
+			if goPackage == "" {
+				dir, err := filepath.Abs(*flagObjectsOut)
+				if err != nil {
+					return fmt.Errorf("abs %q: %w", *flagObjectsOut, err)
+				}
+				if imp, ok := importPathFor(dir, gopSrc); ok {
+					goPackage = imp
+				}
+			}
+			protoFn, oraFn, err := objects.WriteFiles(
+				ctx, *flagObjectsOut, *flagObjectsPkg, goPackage, tt, names)
+			if err != nil {
+				return err
+			}
+			logger.Info("wrote object files",
+				"proto", protoFn, "converters", oraFn, "goPackage", goPackage, "types", len(names))
+			return nil
+		},
+	}
+
 	flags = flag.NewFlagSet("oracall", flag.ContinueOnError)
 	flags.Var(&verbose, "verbose", "verbose logging")
 	flags.StringVar(&dsn, "connect", "", "connect to DB for retrieving function arguments")
 	app := cli.Command{Name: "oracall", Flags: flags,
-		SubCommands: []*cli.Command{&callCmd, &genModelCmd, &updateCmd}, FlagConfigs: []cli.FlagConfig{cli.FlagConfig{Name: "verbose", Short: "v"}},
+		SubCommands: []*cli.Command{&callCmd, &genModelCmd, &updateCmd, &objectsCmd}, FlagConfigs: []cli.FlagConfig{cli.FlagConfig{Name: "verbose", Short: "v"}},
 	}
 
 	if err := cli.Parse(&app, os.Args[1:]); err != nil {

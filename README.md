@@ -60,6 +60,35 @@ oracall call -pkg-cache-dir ./oracall-cache -base-dir . \
 
 `-dump FILE` can export metadata read from the database as CSV. The `model` subcommand is a separate database-backed model generator (`oracall model -connect DSN ...`). Run `oracall call -h`, `oracall update -h`, or `oracall model -h` for command flags.
 
+### Oracle object schema and converters (experimental)
+
+The `objects` subcommand writes a self-contained pair of artifacts for Oracle
+composite types: `<pkg>.proto` (one message per record, one wrapper message per
+collection) and `<pkg>_ora.go` (godror `ObjectTypeName`, `WriteObject`, `Scan`
+and `OraBinds` methods for those messages). It does not change any call site;
+it only prepares the schema and converters for the direct object-binding path
+described in [PLAN.md](PLAN.md).
+
+```sh
+# From a live catalog: all composite types of package MY_PKG.
+oracall objects -connect 'user/password@service' -pkg mypkg -out ./pb
+
+# From a previously exported types snapshot, no database needed.
+oracall objects -types types.json -pkg mypkg -out ./pb \
+  -go-package github.com/example/generated/pb
+```
+
+The `.proto` and the `_ora.go` file must be regenerated together, as the
+converters refer to the generated messages. `go_package` is derived from the
+module containing `-out` when `-go-package` is omitted. Binding an object still
+requires the single connection that created it; see [GODROR.md](GODROR.md).
+
+`WriteObject`/`ObjectTypeName` use value receivers so godror's current
+dereferencing accepts them (GODROR.md gap 3). As a consequence `go vet` reports
+`copylocks` on the generated methods of protobuf messages; the code builds and
+runs, and the warning disappears once the driver checks the object interfaces
+before dereferencing pointer arguments.
+
 ## How generation works
 
 1. **Read metadata.** The generator reads procedure/function arguments and type metadata from Oracle. It also reads package source for documentation and `--oracall:` annotations. Alternatively, it parses the CSV or package cache described above.

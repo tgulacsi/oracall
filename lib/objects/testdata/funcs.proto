@@ -24,11 +24,23 @@ message Demo_DemoObjT {
 	google.protobuf.Timestamp dt = 3 [(oracall_field_type) = "DATE"];
 }
 
+// DEMO.DEMO_OBJ_TAB_T
+message Demo_DemoObjTabT {
+	option (oracall_object_type) = "DEMO.DEMO_OBJ_TAB_T";
+	repeated Demo_DemoObjT elem = 1 [(oracall_field_type) = "DEMO.DEMO_OBJ_T"];
+}
+
 // DEMO.NESTED_PROBE.INNER_REC
 message Demo_NestedProbe_InnerRec {
 	option (oracall_object_type) = "DEMO.NESTED_PROBE.INNER_REC";
 	string a = 1 [(oracall_field_type) = "NUMBER"];
 	string b = 2 [(oracall_field_type) = "VARCHAR2(10)"];
+}
+
+// DEMO.NESTED_PROBE.INNER_TAB
+message Demo_NestedProbe_InnerTab {
+	option (oracall_object_type) = "DEMO.NESTED_PROBE.INNER_TAB";
+	repeated string elem = 1 [(oracall_field_type) = "NUMBER"];
 }
 
 // DEMO.NESTED_PROBE.OUTER_REC
@@ -39,12 +51,42 @@ message Demo_NestedProbe_OuterRec {
 	string z = 3 [(oracall_field_type) = "NUMBER"];
 }
 
+// DEMO.NESTED_PROBE.OUTER_TAB
+message Demo_NestedProbe_OuterTab {
+	option (oracall_object_type) = "DEMO.NESTED_PROBE.OUTER_TAB";
+	repeated Demo_NestedProbe_OuterRec elem = 1 [(oracall_field_type) = "DEMO.NESTED_PROBE.OUTER_REC"];
+}
+
+// DEMO.ORACALL_STUB.NUM_TAB
+message Demo_OracallStub_NumTab {
+	option (oracall_object_type) = "DEMO.ORACALL_STUB.NUM_TAB";
+	repeated string elem = 1 [(oracall_field_type) = "NUMBER"];
+}
+
 // DEMO.ORACALL_STUB.SIMPLE_REC
 message Demo_OracallStub_SimpleRec {
 	option (oracall_object_type) = "DEMO.ORACALL_STUB.SIMPLE_REC";
 	string num = 1 [(oracall_field_type) = "NUMBER"];
 	string txt = 2 [(oracall_field_type) = "VARCHAR2(100)"];
 	google.protobuf.Timestamp dt = 3 [(oracall_field_type) = "DATE"];
+}
+
+// DEMO.ORACALL_STUB.SIMPLE_REC_TAB
+message Demo_OracallStub_SimpleRecTab {
+	option (oracall_object_type) = "DEMO.ORACALL_STUB.SIMPLE_REC_TAB";
+	repeated Demo_OracallStub_SimpleRec elem = 1 [(oracall_field_type) = "DEMO.ORACALL_STUB.SIMPLE_REC"];
+}
+
+// DEMO.ORACALL_STUB.TXT_TAB
+message Demo_OracallStub_TxtTab {
+	option (oracall_object_type) = "DEMO.ORACALL_STUB.TXT_TAB";
+	repeated string elem = 1 [(oracall_field_type) = "VARCHAR2(0)"];
+}
+
+// DEMO.PAIR_LIST_PY
+message Demo_PairListPy {
+	option (oracall_object_type) = "DEMO.PAIR_LIST_PY";
+	repeated Demo_PairPy elem = 1 [(oracall_field_type) = "DEMO.PAIR_PY"];
 }
 
 // DEMO.PAIR_PY
@@ -68,12 +110,24 @@ message Demo_PobjPy {
 	repeated Demo_PairPy pairs = 2 [(oracall_field_type) = "DEMO.PAIR_LIST_PY"];
 }
 
+// DEMO.POBJ_T_PY
+message Demo_PobjTPy {
+	option (oracall_object_type) = "DEMO.POBJ_T_PY";
+	repeated Demo_PobjPy elem = 1 [(oracall_field_type) = "DEMO.POBJ_PY"];
+}
+
 // DEMO.TEST_CWO_REC_T
 message Demo_TestCwoRecT {
 	option (oracall_object_type) = "DEMO.TEST_CWO_REC_T";
 	string numberpart1 = 1 [(oracall_field_type) = "VARCHAR2(6)"];
 	string numberpart2 = 2 [(oracall_field_type) = "VARCHAR2(10)"];
 	string code = 3 [(oracall_field_type) = "VARCHAR2(7)"];
+}
+
+// DEMO.TEST_CWO_TBL_T
+message Demo_TestCwoTblT {
+	option (oracall_object_type) = "DEMO.TEST_CWO_TBL_T";
+	repeated Demo_TestCwoRecT elem = 1 [(oracall_field_type) = "DEMO.TEST_CWO_REC_T"];
 }
 
 // DEMO.TEST_MENU_REC_3C6FC7B6
@@ -88,6 +142,12 @@ message Demo_TestMenuRec_3C6Fc7B6 {
 	string menueventlist = 7 [(oracall_field_type) = "CHAR(1)"];
 }
 
+// DEMO.TEST_PKG_OBJ.INT_TAB_TYP
+message Demo_TestPkgObj_IntTabTyp {
+	option (oracall_object_type) = "DEMO.TEST_PKG_OBJ.INT_TAB_TYP";
+	repeated int32 elem = 1 [(oracall_field_type) = "PL/SQL PLS INTEGER"];
+}
+
 // DEMO.TEST_PKG_OBJ.REC_TYP
 message Demo_TestPkgObj_RecTyp {
 	option (oracall_object_type) = "DEMO.TEST_PKG_OBJ.REC_TYP";
@@ -98,12 +158,30 @@ message Demo_TestPkgObj_RecTyp {
 	google.protobuf.Timestamp dt = 5 [(oracall_field_type) = "DATE"];
 }
 
+// DEMO.TEST_PKG_OBJ.TAB_TYP
+message Demo_TestPkgObj_TabTyp {
+	option (oracall_object_type) = "DEMO.TEST_PKG_OBJ.TAB_TYP";
+	repeated Demo_TestPkgObj_RecTyp elem = 1 [(oracall_field_type) = "DEMO.TEST_PKG_OBJ.REC_TYP"];
+}
+
+// DEMO.TEST_QOBJ_ARR_TYP
+message Demo_TestQobjArrTyp {
+	option (oracall_object_type) = "DEMO.TEST_QOBJ_ARR_TYP";
+	repeated string elem = 1 [(oracall_field_type) = "VARCHAR2(1000)"];
+}
+
 // DEMO.TEST_QOBJ_TYP
 message Demo_TestQobjTyp {
 	option (oracall_object_type) = "DEMO.TEST_QOBJ_TYP";
 	string f_vc20 = 1 [(oracall_field_type) = "VARCHAR2(20)"];
 	string f_num = 2 [(oracall_field_type) = "NUMBER"];
 	google.protobuf.Timestamp f_dt = 3 [(oracall_field_type) = "DATE"];
+}
+
+// DEMO.TEST_SUBTYPECLOSE_LT
+message Demo_TestSubtypecloseLt {
+	option (oracall_object_type) = "DEMO.TEST_SUBTYPECLOSE_LT";
+	repeated string elem = 1 [(oracall_field_type) = "VARCHAR2(30)"];
 }
 
 // DEMO.TEST_SUBTYPECLOSE_OT
@@ -149,6 +227,12 @@ message Demo_TstOracall_EngedmenyRecTyp {
 	string bizt_nyil = 11 [(oracall_field_type) = "VARCHAR2(10)"];
 }
 
+// DEMO.TST_ORACALL.ENGEDMENY_TAB_TYP
+message Demo_TstOracall_EngedmenyTabTyp {
+	option (oracall_object_type) = "DEMO.TST_ORACALL.ENGEDMENY_TAB_TYP";
+	repeated Demo_TstOracall_EngedmenyRecTyp elem = 1 [(oracall_field_type) = "DEMO.TST_ORACALL.ENGEDMENY_REC_TYP"];
+}
+
 // DEMO.TST_ORACALL.GEPJARMU_REC_TYP
 message Demo_TstOracall_GepjarmuRecTyp {
 	option (oracall_object_type) = "DEMO.TST_ORACALL.GEPJARMU_REC_TYP";
@@ -170,6 +254,18 @@ message Demo_TstOracall_HibaRecTyp {
 	option (oracall_object_type) = "DEMO.TST_ORACALL.HIBA_REC_TYP";
 	int32 hibaszam = 1 [(oracall_field_type) = "PL/SQL PLS INTEGER"];
 	string szoveg = 2 [(oracall_field_type) = "VARCHAR2(100)"];
+}
+
+// DEMO.TST_ORACALL.HIBA_TAB_TYP
+message Demo_TstOracall_HibaTabTyp {
+	option (oracall_object_type) = "DEMO.TST_ORACALL.HIBA_TAB_TYP";
+	repeated Demo_TstOracall_HibaRecTyp elem = 1 [(oracall_field_type) = "DEMO.TST_ORACALL.HIBA_REC_TYP"];
+}
+
+// DEMO.TST_ORACALL.KEDVEZMENY_TAB_TYP
+message Demo_TstOracall_KedvezmenyTabTyp {
+	option (oracall_object_type) = "DEMO.TST_ORACALL.KEDVEZMENY_TAB_TYP";
+	repeated string elem = 1 [(oracall_field_type) = "VARCHAR2(0)"];
 }
 
 // DEMO.TST_ORACALL.KOTVENY_GFB_REC_TYP
@@ -208,6 +304,12 @@ message Demo_TstOracall_MixRecTyp {
 	string text = 3 [(oracall_field_type) = "VARCHAR2(1000)"];
 }
 
+// DEMO.TST_ORACALL.MIX_TAB_TYP
+message Demo_TstOracall_MixTabTyp {
+	option (oracall_object_type) = "DEMO.TST_ORACALL.MIX_TAB_TYP";
+	repeated Demo_TstOracall_MixRecTyp elem = 1 [(oracall_field_type) = "DEMO.TST_ORACALL.MIX_REC_TYP"];
+}
+
 // DEMO.TST_ORACALL.MOD_CIM_REC_TYP
 message Demo_TstOracall_ModCimRecTyp {
 	option (oracall_object_type) = "DEMO.TST_ORACALL.MOD_CIM_REC_TYP";
@@ -226,6 +328,12 @@ message Demo_TstOracall_ModCimRecTyp {
 	string kulf_hszajto = 13 [(oracall_field_type) = "VARCHAR2(5)"];
 	string kulf_egyeb = 14 [(oracall_field_type) = "VARCHAR2(5)"];
 	string kulf_pf = 15 [(oracall_field_type) = "VARCHAR2(5)"];
+}
+
+// DEMO.TST_ORACALL.MOD_CIM_TAB_TYP
+message Demo_TstOracall_ModCimTabTyp {
+	option (oracall_object_type) = "DEMO.TST_ORACALL.MOD_CIM_TAB_TYP";
+	repeated Demo_TstOracall_ModCimRecTyp elem = 1 [(oracall_field_type) = "DEMO.TST_ORACALL.MOD_CIM_REC_TYP"];
 }
 
 // DEMO.TST_ORACALL.MOD_UGYFEL_REC_TYP
@@ -259,9 +367,27 @@ message Demo_TstOracall_ModUgyfelRecTyp {
 	string publikus = 26 [(oracall_field_type) = "VARCHAR2(1)"];
 }
 
+// DEMO.TST_ORACALL.MOD_UGYFEL_TAB_TYP
+message Demo_TstOracall_ModUgyfelTabTyp {
+	option (oracall_object_type) = "DEMO.TST_ORACALL.MOD_UGYFEL_TAB_TYP";
+	repeated Demo_TstOracall_ModUgyfelRecTyp elem = 1 [(oracall_field_type) = "DEMO.TST_ORACALL.MOD_UGYFEL_REC_TYP"];
+}
+
 // DEMO.TST_ORACALL.NEVSZAM_REC_TYP
 message Demo_TstOracall_NevszamRecTyp {
 	option (oracall_object_type) = "DEMO.TST_ORACALL.NEVSZAM_REC_TYP";
 	string nev = 1 [(oracall_field_type) = "VARCHAR2(80)"];
 	string ertek = 2 [(oracall_field_type) = "NUMBER(12,2)"];
+}
+
+// DEMO.TST_ORACALL.NEVSZAM_TAB_TYP
+message Demo_TstOracall_NevszamTabTyp {
+	option (oracall_object_type) = "DEMO.TST_ORACALL.NEVSZAM_TAB_TYP";
+	repeated Demo_TstOracall_NevszamRecTyp elem = 1 [(oracall_field_type) = "DEMO.TST_ORACALL.NEVSZAM_REC_TYP"];
+}
+
+// DEMO.TST_ORACALL.NUM_TAB_TYP
+message Demo_TstOracall_NumTabTyp {
+	option (oracall_object_type) = "DEMO.TST_ORACALL.NUM_TAB_TYP";
+	repeated string elem = 1 [(oracall_field_type) = "NUMBER"];
 }
