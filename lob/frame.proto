@@ -1,0 +1,23 @@
+syntax = "proto3";
+package oracall.lob;
+option go_package = "github.com/tgulacsi/oracall/lob";
+
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.FieldOptions {
+  bool chunked = 51347;
+}
+
+// Each logical message starts with a header containing the serialized non-LOB
+// fields, continues with named byte chunks, and finishes with an end marker.
+message Frame {
+  oneof part {
+    bytes header = 1;
+    Chunk chunk = 2;
+    bool end = 3;
+  }
+}
+message Chunk {
+  string parameter = 1;
+  bytes data = 2;
+}

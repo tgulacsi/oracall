@@ -48,6 +48,9 @@ import (
 //go:embed lob/frame.proto
 var lobFrameSchema []byte
 
+//go:embed orasrv/tag.proto
+var orasrvTagSchema []byte
+
 var (
 	dsn     string
 	verbose zlog.VerboseVar
@@ -280,24 +283,40 @@ func Main() error {
 
 					args := append(make([]string, 0, 5),
 						"--proto_path="+*flagBaseDir+":.")
+					var hasLOB, hasTag bool
 					for _, f := range functions {
-						if !f.HasLOB() {
-							continue
+						hasLOB = hasLOB || f.HasLOB()
+						hasTag = hasTag || len(f.Tag) != 0
+						if hasLOB && hasTag {
+							break
 						}
+					}
+					if hasLOB || hasTag {
 						include, err := os.MkdirTemp("", "oracall-proto-*")
 						if err != nil {
 							return err
 						}
 						defer os.RemoveAll(include)
-						schema := filepath.Join(include, "github.com/tgulacsi/oracall/lob/frame.proto")
-						if err = os.MkdirAll(filepath.Dir(schema), 0700); err != nil {
-							return err
-						}
-						if err = os.WriteFile(schema, lobFrameSchema, 0600); err != nil {
-							return err
+						for _, s := range []struct {
+							name    string
+							content []byte
+							want    bool
+						}{
+							{"github.com/tgulacsi/oracall/orasrv/tag.proto", orasrvTagSchema, hasTag},
+							{"github.com/tgulacsi/oracall/lob/frame.proto", lobFrameSchema, hasLOB},
+						} {
+							if !s.want {
+								continue
+							}
+							schema := filepath.Join(include, filepath.FromSlash(s.name))
+							if err = os.MkdirAll(filepath.Dir(schema), 0700); err != nil {
+								return err
+							}
+							if err = os.WriteFile(schema, s.content, 0600); err != nil {
+								return err
+							}
 						}
 						args = append(args, "--proto_path="+include)
-						break
 					}
 					args = append(args, "--go_out="+*flagBaseDir, "--go-ttrpc_out="+*flagBaseDir)
 					// args = append(args, "--go-vtproto_out=:"+*flagBaseDir)
