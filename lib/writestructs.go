@@ -26,13 +26,32 @@ var ErrMissingTableOf = errors.New("missing TableOf info")
 var ErrInvalidArgument = errors.New("invalid argument")
 
 func SaveFunctions(ctx context.Context, dst io.Writer, functions []Function, pkg, pbImport string, saveStructs bool) error {
+	servicePkg := pkg
+	if pbImport != "" {
+		servicePkg = path.Base(pbImport)
+	}
+	return SaveFunctionsForService(ctx, dst, functions, pkg, pbImport, servicePkg, saveStructs)
+}
+
+// SaveFunctionsForService generates the Oracle implementation of the named protobuf package's service.
+func SaveFunctionsForService(ctx context.Context, dst io.Writer, functions []Function, pkg, pbImport, servicePkg string, saveStructs bool) error {
+	prefix := ""
+	if pbImport != "" {
+		prefix = "pb."
+	}
 	logger := zlog.SFromContext(ctx)
 	var err error
 	w := errWriter{Writer: dst, err: &err}
 
+	lobImport := ""
+	for _, f := range functions {
+		if f.HasLOB() {
+			lobImport = `"github.com/tgulacsi/oracall/lob"`
+			break
+		}
+	}
 	var tagB strings.Builder
 	if pkg != "" {
-		pbPkg := CamelCase(path.Base(pbImport))
 
 		if pbImport != "" {
 			pbImport = `pb "` + pbImport + `"`
@@ -46,7 +65,6 @@ func SaveFunctions(ctx context.Context, dst io.Writer, functions []Function, pkg
 		if lastDDL.IsZero() {
 			lastDDL = time.Now()
 		}
-		implement := "pb.Unimplemented" + pbPkg + "Server"
 		tagB.Reset()
 		for _, fun := range functions {
 			if len(fun.Tag) == 0 {
@@ -73,6 +91,7 @@ func SaveFunctions(ctx context.Context, dst io.Writer, functions []Function, pkg
 package `+pkg+`
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"encoding/xml"
@@ -89,10 +108,12 @@ import (
 
 	"github.com/tgulacsi/oracall/custom"	// custom.AsDate/AsTimestamp
 	"github.com/godror/knownpb/timestamppb"
+	"github.com/tgulacsi/oracall/orasrv"
 	oracall "github.com/tgulacsi/oracall/lib"	// ErrInvalidArgument
 	"github.com/godror/godror"
 	"github.com/UNO-SOFT/zlog/v2/slog"
 
+	`+lobImport+`
 	`+pbImport+`
 )
 
@@ -101,6 +122,7 @@ var DebugLevel = uint(0)
 const LastDDL = "`+lastDDL.Format(time.RFC3339)+`"
 
 // against "unused import" error
+var _ = bytes.NewReader
 var _ json.Marshaler
 var _ = io.EOF
 var _ context.Context
@@ -131,9 +153,9 @@ type oracallServer struct {
 	BeforeHook func(ctx context.Context, funName string, input interface { ProtoMessage() }) error
 	PrepareHook func(ctx context.Context, funName string, callText *string, params *[]interface{}) error
 	AfterHook func(ctx context.Context, funName string, params []interface{}, output interface { ProtoMessage() }) error
-
-	`+implement+`
 }
+
+var _ `+prefix+CamelCase(servicePkg)+`Service = (*oracallServer)(nil)
 
 func NewServer(
 	db *sql.DB,
@@ -169,7 +191,7 @@ FunLoop:
 				return err
 			}
 		}
-		plsBlock, callFun := fun.PlsqlBlock(checkName)
+		plsBlock, callFun := fun.plsqlBlock(checkName, servicePkg, prefix)
 		fmt.Fprintf(w, "\nconst %s = `", fun.getPlsqlConstName())
 		io.WriteString(w, plsBlock)
 		io.WriteString(w, "`\n\n")
@@ -181,6 +203,9 @@ FunLoop:
 			return fmt.Errorf("error saving function %s: %s", fun.Name(), err)
 		}
 		w.Write(b)
+		if fun.HasLOB() {
+			fun.writeLobMethod(w, servicePkg, prefix)
+		}
 	}
 	for tn, text := range types {
 		if tn[0] == '+' { // REF CURSOR skip
@@ -204,12 +229,26 @@ func (s *oracallServer) Tags(name string) []string { return s.tags[name] }
 	return err
 }
 func SaveFunctionTests(dst io.Writer, functions []Function, pkg, pbImport string, saveStructs bool) error {
+	prefix := ""
+	if pbImport != "" {
+		prefix = "pb."
+	}
 	var err error
 	w := errWriter{Writer: dst, err: &err}
 
 	if pkg != "" {
 		if pbImport != "" {
 			pbImport = `pb "` + pbImport + `"`
+		}
+		var unaryImports string
+		for _, f := range functions {
+			if !f.HasCursorOut() {
+				unaryImports = `"context"
+				"encoding/json"
+				"time"
+				` + pbImport
+				break
+			}
 		}
 		io.WriteString(w,
 			// https://github.com/golang/go/issues/13560#issuecomment-288457920
@@ -219,21 +258,18 @@ package `+pkg+`
 
 import (
 	"bytes"
-	"context"
 	"database/sql"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
 	"sync"
 	"testing"
-    "time"
 
 	"github.com/go-logfmt/logfmt"
 	"github.com/tgulacsi/oracall/orasrv"
 
 	_ "github.com/godror/godror" // Oracle
-	`+pbImport+`
+	`+unaryImports+`
 )
 
 var (
@@ -310,7 +346,7 @@ func TestCalls(t *testing.T) {
 		fmt.Fprintf(w, `
 func test%s(t *testing.T, jsonText []byte) {
 	srv := testSetup(t)
-	var input pb.%s
+	var input %s%s
 	if err := json.Unmarshal(jsonText, &input); err != nil {
 		t.Fatal(err)
 	}
@@ -325,7 +361,7 @@ func test%s(t *testing.T, jsonText []byte) {
 
 `,
 			fn,
-			structName,
+			prefix, structName,
 			fn,
 		)
 		funNames = append(funNames, fn)

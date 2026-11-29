@@ -8,41 +8,27 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"reflect"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/UNO-SOFT/w3ctrace"
-	"github.com/UNO-SOFT/w3ctrace/gtrace"
 	"github.com/UNO-SOFT/zlog/v2"
 	"github.com/UNO-SOFT/zlog/v2/slog"
-
+	"github.com/containerd/ttrpc"
+	"github.com/oklog/ulid/v2"
 	"github.com/tgulacsi/go/iohlp"
 	oracall "github.com/tgulacsi/oracall/lib"
-
-	"github.com/go-stack/stack"
-	grpc_middleware "github.com/grpc-ecosystem/go-grpc-middleware/v2"
-	"github.com/oklog/ulid/v2"
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	_ "google.golang.org/grpc/encoding/gzip"
 	"google.golang.org/grpc/status"
-
-	godror "github.com/godror/godror"
 )
 
 //go:generate go tool buf generate
 
 var Timeout = DefaultTimeout
 
-const (
-	DefaultTimeout = time.Hour
-
-	catchPanic = false
-)
+const DefaultTimeout = time.Hour
 
 func FromContext(ctx context.Context) *slog.Logger { return oracall.FromContext(ctx) }
 func WithContext(ctx context.Context, logger *slog.Logger) context.Context {
@@ -50,146 +36,54 @@ func WithContext(ctx context.Context, logger *slog.Logger) context.Context {
 }
 func NewT(t *testing.T) *slog.Logger { return zlog.NewT(t).SLog() }
 
-func GRPCServer(globalCtx context.Context, logger *slog.Logger, verbose bool, checkAuth func(ctx context.Context, path string) error, options ...grpc.ServerOption) *grpc.Server {
-	erroredMethods := make(map[string]struct{})
-	var erroredMethodsMu sync.RWMutex
-
-	getLogger := func(ctx context.Context, fullMethod string) (*slog.Logger, func(error), context.Context, context.CancelFunc) {
-		var cancel context.CancelFunc = func() {}
-		if Timeout != 0 {
-			ctx, cancel = context.WithTimeout(ctx, Timeout) //nolint:govet
-		}
-		if tr := gtrace.FromIncomingContext(ctx); tr.IsValid() {
-			ctx = w3ctrace.NewContext(ctx, tr)
-		}
-		reqID := ContextGetReqID(ctx)
-		ctx = ContextWithReqID(ctx, reqID)
-		lgr := logger.With("reqID", reqID)
-		ctx = zlog.NewSContext(ctx, lgr)
-		verbose := verbose
-		var wasThere bool
-		if !verbose {
-			erroredMethodsMu.RLock()
-			_, verbose = erroredMethods[fullMethod]
-			erroredMethodsMu.RUnlock()
-			wasThere = verbose
-		} else {
-			godror.SetLogger(logger.WithGroup("godror"))
-			ctx = zlog.NewSContext(ctx, logger)
-		}
-		commit := func(err error) {
-			if wasThere && err == nil {
-				erroredMethodsMu.Lock()
-				delete(erroredMethods, fullMethod)
-				erroredMethodsMu.Unlock()
-			} else if err != nil && !wasThere {
-				erroredMethodsMu.Lock()
-				erroredMethods[fullMethod] = struct{}{}
-				erroredMethodsMu.Unlock()
-			}
-		}
-		return lgr, commit, ctx, cancel
+// BeginCall applies the same request policy to unary and cursor methods.
+// The generated handler calls finish once, after the final send or database error.
+func BeginCall(ctx context.Context, logger *slog.Logger, method string, req any) (context.Context, func(any, error) error) {
+	cancel := context.CancelFunc(func() {})
+	if Timeout != 0 {
+		ctx, cancel = context.WithTimeout(ctx, Timeout)
 	}
-
-	var catchPanicF func()
-	if catchPanic {
-		catchPanicF = func() {
-			if r := recover(); r != nil {
-				trace := stack.Trace().String()
-				if err, ok := r.(error); ok {
-					logger.Error("PANIC", "trace", trace, "error", err)
-					return
-				}
-				logger.Error("PANIC", "trace", trace, "error", fmt.Errorf("%+v", r))
+	if md, ok := ttrpc.GetMetadata(ctx); ok {
+		values, _ := md.Get("traceparent")
+		for _, v := range values {
+			if tr, err := w3ctrace.ParseString(v); err == nil {
+				ctx = w3ctrace.NewContext(ctx, tr)
+				break
 			}
 		}
 	}
-
-	opts := []grpc.ServerOption{
-		grpc.StreamInterceptor(
-			func(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) (err error) {
-				if catchPanic {
-					defer catchPanicF()
-				}
-				lgr, commit, ctx, cancel := getLogger(ss.Context(), info.FullMethod)
-				defer cancel()
-
-				lgr = lgr.With("method", info.FullMethod)
-				lgr.Info("checkAuth")
-				if err = checkAuth(ctx, info.FullMethod); err != nil {
-					return status.Error(codes.Unauthenticated, err.Error())
-				}
-
-				wss := grpc_middleware.WrapServerStream(ss)
-				wss.WrappedContext = ctx
-				start := time.Now()
-				err = handler(srv, wss)
-				dur := time.Since(start)
-				commit(err)
-				lvl := slog.LevelInfo
-				if err != nil {
-					lvl = slog.LevelError
-				}
-				lgr.Log(ctx, lvl, "handler", "dur", dur.String(), "error", err)
-				return StatusError(err)
-			}),
-
-		grpc.UnaryInterceptor(
-			func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (_ any, err error) {
-				if catchPanic {
-					defer catchPanicF()
-				}
-				logger, commit, ctx, cancel := getLogger(ctx, info.FullMethod)
-				defer cancel()
-				logger = logger.With("method", info.FullMethod)
-
-				if err = checkAuth(ctx, info.FullMethod); err != nil {
-					return nil, status.Error(codes.Unauthenticated, err.Error())
-				}
-
-				ht := &iohlp.HeadTailKeeper{Limit: 1024}
-				jenc := json.NewEncoder(ht)
-				if err = jenc.Encode(req); err != nil {
-					logger.Error("marshal", "req", req, "error", err)
-				}
-				reqS := StripJSON(ht.String(), "p_jelszo")
-				if logger.Enabled(ctx, slog.LevelDebug) {
-					logger.Debug("marshaled", "request", reqS)
-				}
-
-				// Fill PArgsHidden
-				if r := reflect.ValueOf(req).Elem(); r.Kind() != reflect.Struct {
-					logger.Info("not struct", "req", fmt.Sprintf("%T %#v", req, req))
-				} else {
-					if f := r.FieldByName("PArgsHidden"); f.IsValid() {
-						f.Set(reflect.ValueOf(ht.String()))
-					}
-				}
-
-				start := time.Now()
-				res, err := handler(ctx, req)
-				dur := time.Since(start)
-				commit(err)
-
-				ht.Reset()
-				if jErr := jenc.Encode(res); jErr != nil {
-					fmt.Fprintf(ht, ": %+v", res)
-					logger.Error("marshal", "request", reqS, "response", ht.String(), "error", jErr)
-				}
-				lvl := slog.LevelInfo
-				if err != nil {
-					lvl = slog.LevelError
-					logger = logger.With("request", reqS)
-				}
-				logger.Log(ctx, lvl, "handled", "response", ht.String(),
-					"dur", dur.String(), "error", err)
-
-				return res, StatusError(err)
-			}),
+	ctx = ContextWithReqID(ctx, ContextGetReqID(ctx))
+	if lgr := FromContext(ctx); lgr != nil {
+		logger = lgr
 	}
-	// it should be implemented in checkAuth
-	// nosemgrep: go.grpc.security.grpc-server-insecure-connection.grpc-server-insecure-connection
-	return grpc.NewServer(append(opts, options...)...)
+	if logger == nil {
+		logger = slog.Default()
+	}
+	logger = logger.With("reqID", ContextGetReqID(ctx), "method", method)
+	ctx = WithContext(zlog.NewSContext(ctx, logger), logger)
+	body := &iohlp.HeadTailKeeper{Limit: 1024}
+	enc := json.NewEncoder(body)
+	_ = enc.Encode(req)
+	if r := reflect.ValueOf(req); r.Kind() == reflect.Pointer && r.Elem().Kind() == reflect.Struct {
+		if f := r.Elem().FieldByName("PArgsHidden"); f.Kind() == reflect.String && f.CanSet() {
+			f.SetString(body.String())
+		}
+	}
+	request := StripJSON(body.String(), "p_jelszo")
+	logger.DebugContext(ctx, "received", "request", request)
+	start := time.Now()
+	return ctx, func(res any, err error) error {
+		defer cancel()
+		body.Reset()
+		_ = enc.Encode(res)
+		level := slog.LevelInfo
+		if err != nil {
+			level = slog.LevelError
+			logger = logger.With("request", request)
+		}
+		logger.Log(ctx, level, "handled", "response", body.String(), "dur", time.Since(start), "error", err)
+		return StatusError(err)
+	}
 }
 
 func StatusError(err error) error {

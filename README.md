@@ -1,32 +1,86 @@
-# OraCall
-OraCall is a package for calling Oracle stored procedures with [gRPC](grpc.io).
-As OCI does not allow using PL/SQL record types, this causes some difficulty.
+# OraCall for ttrpc
 
-# Getting Started
-## Prerequisities
-Of course you'll need a working Oracle environment. For instructions, see
-[godror](https://github.com/godror/godror/blob/master/README.md).
+OraCall generates Go clients and Oracle stored-procedure handlers for [containerd/ttrpc](https://github.com/containerd/ttrpc). Regular procedures use unary RPCs. Procedures with an output REF CURSOR use a server stream of protobuf messages.
 
-As OraCall uses [gRPC](grpc.io) for the interface, you'll need `protoc`, the
-[Protocol Buffers](https://developers.google.com/protocol-buffers/)
-[code generator](https://github.com/google/protobuf/releases) and a Go code generator,
-such as [protoc-gen-gofast](https://github.com/gogo/protobuf/tree/master/protoc-gen-gofast).
-But these two is downloaded by `go generate`.
+## Build and generate
 
-## Installing
+Install Go 1.27 and `protoc`, then run these commands from this checkout.
 
-	go get github.com/tgulacsi/oracall
-	go generate github.com/tgulacsi/oracall  # this will download protoc and protoc-gen-gofast
+```sh
+go install google.golang.org/protobuf/cmd/protoc-gen-go github.com/containerd/ttrpc/cmd/protoc-gen-go-ttrpc
+export PATH="$(go env GOPATH)/bin:$PATH"   # use GOBIN here if configured
+go build -o ./oracall .
+./oracall call -base-dir="$PWD/gen" -pb-out=example.org/api -db-out=example.org/store \
+    -connect="$DSN" 'MY_PKG.%'
+```
 
-Then you can use it:
+The example writes `api.proto`, `api.pb.go` (messages) and `api_ttrpc.pb.go` (RPCs) under `gen/example.org/api`. The database implementation goes under `gen/example.org/store`. Use your application's Go import paths for the two output flags. For procedures with tag annotations, make `github.com/tgulacsi/oracall/orasrv/tag.proto` available under the base directory or the current directory for protoc. Applications using a local checkout of this version should point their `github.com/tgulacsi/oracall` module replacement at that checkout. When using a separate main module, copy the `github.com/peterbourgon/ff/v4` replacement from this repository's go.mod as well.
 
-	oracall -db-out ./pkg/db -pb-out ./pkg/pb -connect 'user/passw@sid' 'MY_PKG.%'
+## Serve and call
 
-This will generate
-  * `my_pkg_functions.go` with the calling machinery,
-  * `my_pkg.proto` with the Protocol Buffers messages and RPC service definitions,
-  * and call `protoco-gen-gofast` with `my_pkg.proto`, which will generate
-    `my_pkg.pb.go` with the Protocol Buffers (un)marshal code.
+Listen on a Unix domain socket in a directory accessible to the intended clients. Any process that can connect can call the service.
+
+```go
+listener, err := net.Listen("unix", socketPath)
+if err != nil {
+    return err
+}
+defer listener.Close()
+svc := store.NewServer(db, logger, nil)
+server, err := ttrpc.NewServer()
+if err != nil {
+    return err
+}
+defer server.Close()
+api.RegisterApiService(server, svc)
+return server.Serve(ctx, listener)
+```
+
+The client wraps a connected `net.Conn`. For the included ECHO fixture, the call is:
+
+```go
+conn, err := net.Dial("unix", socketPath)
+if err != nil {
+    return err
+}
+transport := ttrpc.NewClient(conn)
+defer transport.Close()
+client := api.NewApiClient(transport)
+reply, err := client.Echo(ctx, &api.Echo_Input{Value: "árvíz"})
+```
+
+For a cursor method, call `stream, err := client.ListRows(ctx, req)` and read batches with `stream.Recv()` until `io.EOF`. Any other receive error is the RPC failure.
+
+### BLOB and CLOB calls
+
+For a procedure with a top-level BLOB or CLOB input, output, IN OUT parameter, or function return, the generator adds a bidirectional RPC with a `Chunked` suffix. For example, the fixture's `TRANSFER` procedure generates `Transfer` and `TransferChunked`. Use the chunked method when a value can exceed one ttrpc frame.
+
+```go
+// Import "github.com/tgulacsi/oracall/lob".
+stream, err := client.TransferChunked(ctx)
+if err != nil {
+    return err
+}
+var out api.Transfer_Output
+return lob.Call(stream, &api.Transfer_Input{
+    Data: blobBytes, TextValue: clobText, Label: "payload",
+}, &out)
+```
+
+The generated schema marks the LOB fields. The helpers send ordinary arguments in a single header, then send each LOB by protobuf field name in pieces of up to 1 MiB (1,048,576 bytes). A CLOB travels as UTF-8 bytes, with validation after reassembly. Empty LOBs use the original protobuf field defaults. For a cursor result, use `lob.SendMessage(stream.Send, input)`, check `stream.CloseSend()`, then call `lob.ReceiveMessage(stream.Recv, output)` for each batch until `io.EOF`.
+
+Chunking applies to the socket transfer. The Oracle wrapper and typed client helpers materialize complete parameter values in memory. Nested LOBs in records, collections, or cursor rows remain part of their containing header, which must fit one ttrpc frame.
+
+### Migrating a gRPC service
+
+- Regenerate both endpoints and remove the old `*_grpc.pb.go` files from their generated packages. The protobuf messages and Oracle binds carry the same data, but the wire protocol changes.
+- Replace `orasrv.GRPCServer` with `ttrpc.NewServer`. Request logging, the service timeout, and Oracle error mapping run at the generated method boundary.
+- ttrpc v1.2.10's Go streaming client omits outgoing metadata and the client deadline from its opening frame. The server-side `orasrv.Timeout` applies to cursor calls.
+- ttrpc limits each frame payload to 4 MiB. Use the chunked RPC for large top-level LOBs. The gRPC transport settings and gzip negotiation do not carry over.
+
+### Test without Oracle
+
+Run `testdata/ttrpc/test.sh` from the checkout. It builds both protoc plugins, generates the Go packages from CSV metadata, and exercises a unary IN/OUT parameter and a multi-batch cursor over ttrpc. A small database/sql driver supplies the OUT binds and rows.
 
 # How does it work?
 ## 1. read stored procedures' definitions from the database
@@ -44,13 +98,7 @@ So the argument's type must be readable in `user_arguments`!
 For a `SYS_REFCURSOR` (returning a cursor, a query's result set in Oracle parlance),
 you have to specialize the type for the returned columns -- see below.
 
-## 2. generate calling machinery
-
-## 3. generate .proto file
-
-## 4. call protoc-gen-gofast
-
-## 5. profit!
+## 2. Generate the Go handlers, protobuf messages and ttrpc service
 
 # Restrictions
 Supported types:
@@ -106,23 +154,3 @@ Then only change the type in the BODY:
 	END;
 
 TL;DR; oracall needs "strongly typed" REF CURSOR - see http://www.dba-oracle.com/plsql/t_plsql_cursor_variables.htm for example!
-
-## Examples
-### Minimal
-Minimal is a minimal example using OraCall: a simple main package which
-connects to the database and calls the function specified on the command line.
-Args are specified using JSON.
-
-This must be compiled with your oracall output - such as
-
-    oracall <one.csv >examples/minimal/generated_functions.go \
-    && go fmt ./examples/minimal/ \
-    && go build ./examples/minimal/ \
-    && ./minimal DB_web.sendpreoffer_31101
-
-This calls oracall with one.csv as stdin, and redirects its output to
-examples/minimal/generated_functions.go.
-Then formats the output (good for safety check, too)
-after this it builds the "minimal" binary (into the current dir).
-If all this was successful, than calls the resulting binary
-to call the specified function.

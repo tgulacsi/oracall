@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"path"
 	"strconv"
 	"strings"
 
@@ -26,13 +27,11 @@ var (
 	NullablePLSInteger = false
 )
 
-// go : generate sh ./download-protoc.sh
-//go:generate go install github.com/golang/protobuf/protoc-gen-go@latest
-//go:generate go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@latest
+//go:generate go install google.golang.org/protobuf/cmd/protoc-gen-go github.com/containerd/ttrpc/cmd/protoc-gen-go-ttrpc
 
-// build: protoc --go_out=. --go-grpc_out=. my.proto
+// build: protoc --go_out=. --go-ttrpc_out=. my.proto
 
-func SaveProtobuf(ctx context.Context, dst io.Writer, functions []Function, pkg, path string) error {
+func SaveProtobuf(ctx context.Context, dst io.Writer, functions []Function, pkg, importPath string) error {
 	logger := zlog.SFromContext(ctx)
 	var err error
 	w := errWriter{Writer: dst, err: &err}
@@ -40,8 +39,11 @@ func SaveProtobuf(ctx context.Context, dst io.Writer, functions []Function, pkg,
 	io.WriteString(w, `syntax = "proto3";`+"\n\n")
 
 	if pkg != "" {
+		if path.Base(importPath) != pkg {
+			importPath += ";" + pkg
+		}
 		fmt.Fprintf(w, `package %s;
-option go_package = %q;`, pkg, path)
+option go_package = %q;`, pkg, importPath)
 	}
 	for _, fun := range functions {
 		if len(fun.Tag) != 0 {
@@ -52,6 +54,12 @@ import "github.com/tgulacsi/oracall/orasrv/tag.proto";
 		}
 	}
 
+	for _, f := range functions {
+		if f.HasLOB() {
+			io.WriteString(w, "\nimport \"github.com/tgulacsi/oracall/lob/frame.proto\";\n")
+			break
+		}
+	}
 	seen := make(map[string]struct{}, 16)
 
 	services := make([]string, 0, len(functions))
@@ -103,6 +111,9 @@ FunLoop:
 				tags.String(),
 			),
 		)
+		if fun.HasLOB() {
+			services = append(services, fmt.Sprintf("rpc %sChunked (stream .oracall.lob.Frame) returns (stream .oracall.lob.Frame) {%s}", name, tags.String()))
+		}
 	}
 	{
 		b := buf.Bytes()
@@ -156,12 +167,12 @@ func (f Function) saveProtobufDir(dst io.Writer, seen map[string]struct{}, out b
 	}
 	return protoWriteMessageTyp(dst,
 		CamelCase(dot2D.Replace(strings.ToLower(nm))+"__"+dirname),
-		seen, getDirDoc(f.Documentation, dirmap), args...)
+		seen, getDirDoc(f.Documentation, dirmap), true, args...)
 }
 
 var dot2D = strings.NewReplacer(".", "__")
 
-func protoWriteMessageTyp(dst io.Writer, msgName string, seen map[string]struct{}, D argDocs, args ...Argument) error {
+func protoWriteMessageTyp(dst io.Writer, msgName string, seen map[string]struct{}, D argDocs, topLevel bool, args ...Argument) error {
 	for _, arg := range args {
 		if arg.Flavor == FLAVOR_TABLE && arg.TableOf == nil {
 			panic(fmt.Errorf("protoWriteMessageTyp: no table of data for %s.%s (%v): %w", msgName, arg, arg, ErrMissingTableOf))
@@ -202,6 +213,9 @@ func protoWriteMessageTyp(dst io.Writer, msgName string, seen map[string]struct{
 			got = mkRecTypName(arg.Name)
 		}
 		typ, pOpts := protoType(got, arg.Name, arg.AbsType)
+		if topLevel && arg.isLOB() {
+			pOpts = protoOptions{"oracall.lob.chunked": true}
+		}
 		if rule == "" && isNullablePLSInteger(arg) && typ == "sint32" {
 			rule = "optional "
 		}
@@ -235,7 +249,7 @@ func protoWriteMessageTyp(dst io.Writer, msgName string, seen map[string]struct{
 				}
 			}
 			// fmt.Printf("protoWriteMessageTyp(%s, %s, ): %s\n", typ, aName, )
-			if err = protoWriteMessageTyp(buf, typ, seen, argDocs{Pre: D.Map[aName]}, subArgs...); err != nil {
+			if err = protoWriteMessageTyp(buf, typ, seen, argDocs{Pre: D.Map[aName]}, false, subArgs...); err != nil {
 				// logger.Error("protoWriteMessageTyp", "error", err)
 				return err
 			}

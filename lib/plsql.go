@@ -30,7 +30,11 @@ const batchSize = 1024
 
 // SavePlsqlBlock saves the plsql block definition into writer
 func (fun Function) PlsqlBlock(checkName string) (plsql, callFun string) {
-	decls, pre, call, post, convIn, convOut, err := fun.prepareCall()
+	return fun.plsqlBlock(checkName, fun.Package, "pb.")
+}
+
+func (fun Function) plsqlBlock(checkName, servicePkg, prefix string) (plsql, callFun string) {
+	decls, pre, call, post, convIn, convOut, err := fun.prepareCall(prefix)
 	if err != nil {
 		// logger.Error("error preparing", "function", fun, "error", err)
 		panic(fmt.Errorf("%s: %w", fun.Name(), err))
@@ -39,7 +43,7 @@ func (fun Function) PlsqlBlock(checkName string) (plsql, callFun string) {
 	if fun.alias != "" {
 		fn = fun.alias
 	}
-	fn = strings.ReplaceAll(fn, ".", "__")
+	fn = strings.ReplaceAll(strings.ToLower(fn), ".", "__")
 
 	plsBuf := Buffers.Get()
 	defer Buffers.Put(plsBuf)
@@ -86,38 +90,36 @@ func (fun Function) PlsqlBlock(checkName string) (plsql, callFun string) {
 
 	hasCursorOut := fun.HasCursorOut()
 	if hasCursorOut {
-		fmt.Fprintf(callBuf, `func (s *oracallServer) %s(input *pb.%s, stream pb.%s_%sServer) (err error) {
-			ctx := stream.Context()
+		fmt.Fprintf(callBuf, `func (s *oracallServer) %s(ctx context.Context, input *%s, stream %s_%sServer) (err error) {
 			%s
-			output := new(pb.%s)
+			output := new(%s)
 			iterators := make([]iterator, 0, 1)
 		`,
-			CamelCase(fn), CamelCase(fun.getStructName(false, false)), CamelCase(fun.Package), CamelCase(fn),
+			CamelCase(fn), prefix+CamelCase(fun.getStructName(false, false)), prefix+CamelCase(servicePkg), CamelCase(fn),
 			check,
-			CamelCase(fun.getStructName(true, false)),
+			prefix+CamelCase(fun.getStructName(true, false)),
 		)
 	} else {
-		fmt.Fprintf(callBuf, `func (s *oracallServer) %s(ctx context.Context, input *pb.%s) (output *pb.%s, err error) {
+		fmt.Fprintf(callBuf, `func (s *oracallServer) %s(ctx context.Context, input *%s) (output *%s, err error) {
 		%s
-		output = new(pb.%s)
+		output = new(%s)
 		iterators := make([]iterator, 0, 1) // just temporary
 		_ = iterators
     `,
-			CamelCase(fn), CamelCase(fun.getStructName(false, false)), CamelCase(fun.getStructName(true, false)),
+			CamelCase(fn), prefix+CamelCase(fun.getStructName(false, false)), prefix+CamelCase(fun.getStructName(true, false)),
 			check,
-			CamelCase(fun.getStructName(true, false)),
+			prefix+CamelCase(fun.getStructName(true, false)),
 		)
 	}
 	fmt.Fprintf(callBuf, `
-	logger := s.Logger
-	if lgr := oracall.FromContext(ctx); lgr != nil {
-		logger = lgr
-	}
+	ctx, finish := orasrv.BeginCall(ctx, s.Logger, %q, input)
+	defer func() { err = finish(output, err) }()
+	logger := orasrv.FromContext(ctx)
 	if err = ctx.Err(); err != nil { return }
 	const funName = "%s"
 	if s.BeforeHook != nil { if err = s.BeforeHook(ctx, funName, input); err != nil { return }}
 	`,
-		fun.Name())
+		"/"+servicePkg+"."+CamelCase(servicePkg)+"/"+CamelCase(fn), fun.Name())
 	for _, line := range convIn {
 		io.WriteString(callBuf, line+"\n")
 	}
@@ -232,7 +234,7 @@ if DebugLevel > 0 {
 	}
     `)
 
-	callBuf.WriteString("\nif DebugLevel > 0 { logger.Debug(`result params`, params, `output`, output) }\n")
+	callBuf.WriteString("\nif DebugLevel > 0 { logger.Debug(`result`, `params`, params, `output`, output) }\n")
 	for _, line := range convOut {
 		io.WriteString(callBuf, line+"\n")
 	}
@@ -252,8 +254,8 @@ if DebugLevel > 0 {
 			for _, it := range iterators {
 				if err = ctx.Err(); err != nil { return }
 				err = it.Iterate()
-				if sendErr := stream.Send(output); sendErr != nil && err == nil {
-					err = sendErr
+				if sendErr := stream.Send(output); sendErr != nil {
+					return sendErr
 				}
 				it.Reset()
 				if err == nil {
@@ -398,7 +400,7 @@ func demap(plsql, callFun string) (string, string) {
 	return plsql, callBuf.String()
 }
 
-func (fun Function) prepareCall() (decls, pre []string, call string, post []string, convIn, convOut []string, err error) {
+func (fun Function) prepareCall(prefix string) (decls, pre []string, call string, post []string, convIn, convOut []string, err error) {
 	callArgs := make(map[string]string, 16)
 	if repl := fun.Replacement; repl != nil {
 		decls = append(decls, "v_in CLOB := :1;")
@@ -536,7 +538,7 @@ func (fun Function) prepareCall() (decls, pre []string, call string, post []stri
 					convIn = append(convIn, fmt.Sprintf(`
 					output.%s = new(%s)  // sr1
 					if input.%s != nil { *output.%s = *input.%s }
-					`, aname, withPb(CamelCase(got[1:])),
+					`, aname, withPb(prefix, CamelCase(got[1:])),
 						aname, aname, aname))
 				} else {
 					var got string
@@ -548,7 +550,7 @@ func (fun Function) prepareCall() (decls, pre []string, call string, post []stri
                     if output.%s == nil {
                         output.%s = new(%s)  // sr2
                     }`, aname,
-						aname, withPb(CamelCase(got[1:]))))
+						aname, withPb(prefix, CamelCase(got[1:]))))
 				}
 			}
 			for _, a := range arg.RecordOf {
@@ -574,7 +576,7 @@ func (fun Function) prepareCall() (decls, pre []string, call string, post []stri
 				}
 				name := (CamelCase(arg.Name))
 				//name := capitalize(replHidden(arg.Name))
-				convIn, convOut = arg.getConvSimpleTable(convIn, convOut,
+				convIn, convOut = arg.getConvSimpleTable(prefix, convIn, convOut,
 					name, addParam(arg.Name), maxTableSize)
 			} else {
 				switch arg.TableOf.Flavor {
@@ -619,7 +621,7 @@ func (fun Function) prepareCall() (decls, pre []string, call string, post []stri
 					}
 					name := (CamelCase(arg.Name))
 					//name := capitalize(replHidden(arg.Name))
-					convIn, convOut = arg.getConvSimpleTable(convIn, convOut,
+					convIn, convOut = arg.getConvSimpleTable(prefix, convIn, convOut,
 						name, addParam(arg.Name), maxTableSize)
 
 				case FLAVOR_RECORD:
@@ -638,7 +640,7 @@ func (fun Function) prepareCall() (decls, pre []string, call string, post []stri
 						if tgot, err = arg.TableOf.goType(true); err != nil {
 							return
 						}
-						st := withPb(CamelCase(tgot))
+						st := withPb(prefix, CamelCase(tgot))
 						convOut = append(convOut, fmt.Sprintf(`
 					if m := %d - cap(output.%s); m > 0 { // %s
 						output.%s = append(output.%s[:cap(output.%s)], make([]%s, m)...) // fr1
@@ -699,7 +701,7 @@ func (fun Function) prepareCall() (decls, pre []string, call string, post []stri
 						//kName := capitalize(replHidden(k))
 						//name := aname + "." + kName
 
-						convIn, convOut = v.getConvTableRec(
+						convIn, convOut = v.getConvTableRec(prefix,
 							convIn, convOut,
 							[2]string{aname, kName},
 							addParam(tmp),
@@ -814,6 +816,7 @@ func (arg Argument) getConvSimple(
 }
 
 func (arg Argument) getConvSimpleTable(
+	prefix string,
 	convIn, convOut []string,
 	name, paramName string,
 	tableSize int,
@@ -824,7 +827,7 @@ func (arg Argument) getConvSimpleTable(
 			panic(err)
 		}
 		if arg.Type == "REF CURSOR" {
-			return arg.getConvRefCursor(convIn, convOut, name, paramName, tableSize)
+			return arg.getConvRefCursor(prefix, convIn, convOut, name, paramName, tableSize)
 		}
 		if strings.HasPrefix(got, "*[]") { // FIXME(tgulacsi): just a hack, ProtoBuf never generates a pointer to a slice
 			got = got[1:]
@@ -897,6 +900,7 @@ func (arg Argument) getConvSimpleTable(
 }
 
 func (arg Argument) getConvRefCursor(
+	prefix string,
 	convIn, convOut []string,
 	name, paramName string,
 	tableSize int,
@@ -905,7 +909,7 @@ func (arg Argument) getConvRefCursor(
 	if err != nil {
 		panic(err)
 	}
-	GoT := withPb(CamelCase(got))
+	GoT := withPb(prefix, CamelCase(got))
 	convIn = append(convIn, fmt.Sprintf(`output.%s = make([]%s, 0, %d)  // gcrf1
 		%s = sql.Out{Dest:new(driver.Rows)} // gcrf1 %q`,
 		name, GoT, tableSize,
@@ -939,13 +943,13 @@ func (arg Argument) getConvRefCursor(
 		name,
 		len(arg.TableOf.RecordOf),
 		batchSize,
-		arg.getFromRset("I"),
+		arg.getFromRset(prefix, "I"),
 		name,
 	))
 	return convIn, convOut
 }
 
-func (arg Argument) getFromRset(rsetRow string) string {
+func (arg Argument) getFromRset(prefix, rsetRow string) string {
 	buf := Buffers.Get()
 	defer Buffers.Put(buf)
 
@@ -957,7 +961,7 @@ func (arg Argument) getFromRset(rsetRow string) string {
 	if GoT[0] == '*' {
 		GoT = "&" + GoT[1:]
 	}
-	fmt.Fprintf(buf, "%s{\n", withPb(GoT))
+	fmt.Fprintf(buf, "%s{\n", withPb(prefix, GoT))
 	for i, a := range arg.TableOf.RecordOf {
 		got, err = a.Argument.goType(true)
 		if err != nil {
@@ -1077,6 +1081,7 @@ func (arg Argument) getConvRec(
 }
 
 func (arg Argument) getConvTableRec(
+	prefix string,
 	convIn, convOut []string,
 	name [2]string,
 	paramName string,
@@ -1158,11 +1163,11 @@ func (arg Argument) getConvTableRec(
 			%s // gctr3
 		}`,
 				absName, name[0],
-				name[0], name[0], withPb(CamelCase(got)),
+				name[0], name[0], withPb(prefix, CamelCase(got)),
 				name[0], name[0], absName,
 				absName,
 				name[0],
-				name[0], withPb(CamelCase(got[1:])),
+				name[0], withPb(prefix, CamelCase(got[1:])),
 				convert,
 			))
 	}
@@ -1199,14 +1204,14 @@ func getParamName(funName, paramName string) string {
 	return getVarName(funName, paramName, "p")
 }
 
-func withPb(s string) string {
+func withPb(prefix, s string) string {
 	if s == "" {
 		return s
 	}
 	if s[0] == '*' || s[0] == '&' {
-		return s[:1] + "pb." + s[1:]
+		return s[:1] + prefix + s[1:]
 	}
-	return "pb." + s
+	return prefix + s
 }
 
 type idxRemap struct {

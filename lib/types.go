@@ -38,12 +38,12 @@ func (arg PlsType) FromOra(dst, src, varName string) string {
 	switch argOra {
 	case "BLOB":
 		if varName != "" {
-			return fmt.Sprintf("if %s.Reader != nil { if %s, err = custom.ReadAll(%s.Reader, 1<<20); err != nil { return } }", varName, dst, varName)
+			return fmt.Sprintf("if %s.Reader != nil { if %s, err = io.ReadAll(%s.Reader); err != nil { return } } else { %s = nil }", varName, dst, varName, dst)
 		}
 		return fmt.Sprintf("%s = godror.Lob{Reader: bytes.NewReader(%s)}", dst, src)
 	case "CLOB":
 		if varName != "" {
-			return fmt.Sprintf("if %s.Reader != nil { if %s, err = custom.ReadAllString(%s.Reader, 1<<20); err != nil { return } }", varName, dst, varName)
+			return fmt.Sprintf("if %s.Reader != nil { var b strings.Builder; if _, err = io.Copy(&b, %s.Reader); err != nil { return }; %s = b.String() } else { %s = \"\" }", varName, varName, dst, dst)
 		}
 		return fmt.Sprintf("%s = godror.Lob{IsClob:true, Reader: strings.NewReader(%s)}", dst, src)
 	case "DATE", "TIMESTAMP":
@@ -126,11 +126,20 @@ func (arg PlsType) ToOra(dst, src string, dir direction) (expr string, variable 
 			}
 			return fmt.Sprintf("%s := %s(%s); %s = %s", dstVar, goNumType(arg.Precision, arg.Scale), src, dst, dstVar), dstVar
 		}
-	case "CLOB":
-		if dir.IsOutput() {
-			return fmt.Sprintf("%s := godror.Lob{IsClob:true}; %s = sql.Out{Dest:&%s}", dstVar, dst, dstVar), dstVar
+	case "BLOB", "CLOB":
+		reader := "bytes.NewReader(" + np + ")"
+		if argOra == "CLOB" {
+			reader = "strings.NewReader(" + np + ")"
 		}
-		return fmt.Sprintf("%s := godror.Lob{IsClob:true,Reader:strings.NewReader(%s)}; %s = %s", dstVar, src, dst, dstVar), dstVar
+		literal := "godror.Lob{IsClob:" + strconv.FormatBool(argOra == "CLOB")
+		if dir.IsInput() {
+			literal += ", Reader:" + reader
+		}
+		literal += "}"
+		if dir.IsOutput() {
+			return fmt.Sprintf("%s := %s; %s = sql.Out{Dest:&%s%s}", dstVar, literal, dst, dstVar, inTrue), dstVar
+		}
+		return dst + " = " + literal, ""
 	}
 	if dir.IsOutput() && !(strings.HasSuffix(dst, "]") && !strings.HasPrefix(dst, "params[")) {
 		if arg.ora == "NUMBER" {

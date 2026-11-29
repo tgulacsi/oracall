@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
@@ -43,6 +44,9 @@ import (
 	// curl -L https://github.com/google/protobuf/releases/download/v3.0.0-beta-2/protoc-3.0.0-beta-2-linux-x86_64.zip -o /tmp/protoc-3.0.0-beta-2-linux-x86_64.zip && unzip -p /tmp/protoc-3.0.0-beta-2-linux-x86_64.zip protoc >$HOME/bin/protoc
 	"github.com/UNO-SOFT/cli"
 )
+
+//go:embed lob/frame.proto
+var lobFrameSchema []byte
 
 var (
 	dsn     string
@@ -225,10 +229,10 @@ func Main() error {
 					if pbPath == dbPath {
 						pbPath = ""
 					}
-					if err := oracall.SaveFunctions(
+					if err := oracall.SaveFunctionsForService(
 						ctx,
 						out, functions,
-						dbPkg, pbPath, false,
+						dbPkg, pbPath, pbPkg, false,
 					); err != nil {
 						return fmt.Errorf("save functions: %w", err)
 					}
@@ -276,7 +280,26 @@ func Main() error {
 
 					args := append(make([]string, 0, 5),
 						"--proto_path="+*flagBaseDir+":.")
-					args = append(args, "--go_out="+*flagBaseDir, "--go-grpc_out="+*flagBaseDir)
+					for _, f := range functions {
+						if !f.HasLOB() {
+							continue
+						}
+						include, err := os.MkdirTemp("", "oracall-proto-*")
+						if err != nil {
+							return err
+						}
+						defer os.RemoveAll(include)
+						schema := filepath.Join(include, "github.com/tgulacsi/oracall/lob/frame.proto")
+						if err = os.MkdirAll(filepath.Dir(schema), 0700); err != nil {
+							return err
+						}
+						if err = os.WriteFile(schema, lobFrameSchema, 0600); err != nil {
+							return err
+						}
+						args = append(args, "--proto_path="+include)
+						break
+					}
+					args = append(args, "--go_out="+*flagBaseDir, "--go-ttrpc_out="+*flagBaseDir)
 					// args = append(args, "--go-vtproto_out=:"+*flagBaseDir)
 					cmd := exec.CommandContext(grpCtx, "protoc", append(args, pbFn)...)
 					cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr

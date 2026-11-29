@@ -147,7 +147,7 @@ plugins:
     out: .
     opt:
       - paths=source_relative
-  - local: ["go", "tool", "protoc-gen-go-grpc"]
+  - local: ["go", "tool", "protoc-gen-go-ttrpc"]
     out: .
     opt:
       - paths=source_relative

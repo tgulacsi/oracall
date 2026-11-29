@@ -25,7 +25,7 @@ func TestProtobufPLSIntegerPresence(t *testing.T) {
 		{Name: "p_values", Flavor: FLAVOR_TABLE, TableOf: &Argument{Type: "PLS_INTEGER", AbsType: "INTEGER(10)", Flavor: FLAVOR_SIMPLE, Direction: DIR_IN}, Direction: DIR_IN},
 	}
 	var buf strings.Builder
-	if err := protoWriteMessageTyp(&buf, "TestMessage", make(map[string]struct{}), argDocs{}, args...); err != nil {
+	if err := protoWriteMessageTyp(&buf, "TestMessage", make(map[string]struct{}), argDocs{}, true, args...); err != nil {
 		t.Fatal(err)
 	}
 	got := buf.String()
@@ -134,7 +134,7 @@ func TestPLSIntegerDefaultUnchanged(t *testing.T) {
 
 	arg := Argument{Name: "p_count", Type: "PLS_INTEGER", AbsType: "INTEGER(10)", Flavor: FLAVOR_SIMPLE, Direction: DIR_IN}
 	var buf strings.Builder
-	if err := protoWriteMessageTyp(&buf, "TestMessage", make(map[string]struct{}), argDocs{}, arg); err != nil {
+	if err := protoWriteMessageTyp(&buf, "TestMessage", make(map[string]struct{}), argDocs{}, true, arg); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(buf.String(), "sint32 p_count = 1;") || strings.Contains(buf.String(), "optional sint32") {
