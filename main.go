@@ -51,6 +51,17 @@ var lobFrameSchema []byte
 //go:embed orasrv/tag.proto
 var orasrvTagSchema []byte
 
+func copyFile(src, dst string) error {
+	b, err := os.ReadFile(src)
+	if err != nil {
+		return fmt.Errorf("%s: %w", src, err)
+	}
+	if err = os.WriteFile(dst, b, 0600); err != nil {
+		return fmt.Errorf("%s: %w", dst, err)
+	}
+	return nil
+}
+
 var (
 	dsn     string
 	verbose zlog.VerboseVar
@@ -281,8 +292,10 @@ func Main() error {
 						return fmt.Errorf("SaveProtobuf: %w", err)
 					}
 
-					args := append(make([]string, 0, 5),
-						"--proto_path="+*flagBaseDir+":.")
+					// Generate the Go bindings with buf instead of protoc: buf
+					// compiles the proto itself (WKTs bundled) and runs the same
+					// protoc-gen-go / protoc-gen-go-ttrpc plugins. The input root
+					// holds the generated proto plus the oracall schemas it needs.
 					var hasLOB, hasTag bool
 					for _, f := range functions {
 						hasLOB = hasLOB || f.HasLOB()
@@ -291,50 +304,78 @@ func Main() error {
 							break
 						}
 					}
-					if hasLOB || hasTag {
-						include, err := os.MkdirTemp("", "oracall-proto-*")
-						if err != nil {
+					base, err := filepath.Abs(*flagBaseDir)
+					if err != nil {
+						return err
+					}
+					root, err := os.MkdirTemp("", "oracall-buf-*")
+					if err != nil {
+						return err
+					}
+					defer os.RemoveAll(root)
+					protoInRoot := filepath.Join(root, filepath.FromSlash(pbPath), filepath.Base(pbFn))
+					if err = os.MkdirAll(filepath.Dir(protoInRoot), 0700); err != nil {
+						return err
+					}
+					if err = copyFile(pbFn, protoInRoot); err != nil {
+						return err
+					}
+					for _, s := range []struct {
+						name    string
+						content []byte
+						want    bool
+					}{
+						{"github.com/tgulacsi/oracall/orasrv/tag.proto", orasrvTagSchema, hasTag},
+						{"github.com/tgulacsi/oracall/lob/frame.proto", lobFrameSchema, hasLOB},
+					} {
+						if !s.want {
+							continue
+						}
+						schema := filepath.Join(root, filepath.FromSlash(s.name))
+						if err = os.MkdirAll(filepath.Dir(schema), 0700); err != nil {
 							return err
 						}
-						defer os.RemoveAll(include)
-						for _, s := range []struct {
-							name    string
-							content []byte
-							want    bool
-						}{
-							{"github.com/tgulacsi/oracall/orasrv/tag.proto", orasrvTagSchema, hasTag},
-							{"github.com/tgulacsi/oracall/lob/frame.proto", lobFrameSchema, hasLOB},
-						} {
-							if !s.want {
-								continue
-							}
-							schema := filepath.Join(include, filepath.FromSlash(s.name))
-							if err = os.MkdirAll(filepath.Dir(schema), 0700); err != nil {
-								return err
-							}
-							if err = os.WriteFile(schema, s.content, 0600); err != nil {
-								return err
-							}
+						if err = os.WriteFile(schema, s.content, 0600); err != nil {
+							return err
 						}
-						args = append(args, "--proto_path="+include)
 					}
-					args = append(args, "--go_out="+*flagBaseDir, "--go-ttrpc_out="+*flagBaseDir)
-					// args = append(args, "--go-vtproto_out=:"+*flagBaseDir)
-					cmd := exec.CommandContext(grpCtx, "protoc", append(args, pbFn)...)
-					cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-					logger.Info("calling", "protoc", cmd.Args)
-					if err := cmd.Run(); err != nil {
-						return fmt.Errorf("%q: %w", cmd.Args, err)
+					genYaml := filepath.Join(root, "buf.gen.yaml")
+					genYamlContent := "version: v2\n" +
+						"plugins:\n" +
+						"  - local: protoc-gen-go\n" +
+						"    out: " + base + "\n" +
+						"  - local: protoc-gen-go-ttrpc\n" +
+						"    out: " + base + "\n"
+					if err = os.WriteFile(genYaml, []byte(genYamlContent), 0600); err != nil {
+						return err
 					}
-					cmd = exec.CommandContext(ctx,
+					// buf's --path is resolved relative to the process cwd, so pass an
+					// absolute path; this way buf can run from the caller's cwd
+					// (needed for "go tool buf" to find the module's tools).
+					bufArgs := []string{"--template", genYaml, "--path", protoInRoot, root}
+					bufRun := func(command string, cmdArgs ...string) error {
+						cmd := exec.CommandContext(grpCtx, command, append(cmdArgs, bufArgs...)...)
+						cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+						logger.Info("calling", command, cmd.Args)
+						return cmd.Run()
+					}
+					// "go tool buf" works when invoked from a module that has buf in
+					// its tool list (e.g. ws-gen); fall back to buf on PATH.
+					if err = bufRun("go", "tool", "buf", "generate"); err != nil {
+						logger.Warn("go tool buf failed, trying buf from PATH", "error", err)
+						if err = bufRun("buf", "generate"); err != nil {
+							return fmt.Errorf("buf generate %s: %w", pbFn, err)
+						}
+					}
+					sedCmd := exec.CommandContext(ctx,
 						"sed", "-i", "-e",
 						(`/timestamp "github.com\/golang\/protobuf\/ptypes\/timestamp"/ s,timestamp.*$,timestamp "github.com/godror/knownpb/timestamppb",; ` +
 							`/timestamppb "google.golang.org\/protobuf\/types\/known\/timestamppb"/ s,timestamp.*$,timestamppb "github.com/godror/knownpb/timestamppb",; `),
 						strings.TrimSuffix(pbFn, ".proto")+".pb.go",
 					)
-					cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-					if err := cmd.Run(); err != nil {
-						return fmt.Errorf("%q: %w", cmd.Args, err)
+					sedCmd.Stdout, sedCmd.Stderr = os.Stdout, os.Stderr
+					if err := sedCmd.Run(); err != nil {
+						return fmt.Errorf("%q: %w", sedCmd.Args, err)
 					}
 					return nil
 				})
