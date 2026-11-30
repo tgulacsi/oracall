@@ -285,9 +285,12 @@ func Main() error {
 						return fmt.Errorf("%q: %w", cmd.Args, err)
 					}
 					cmd = exec.CommandContext(ctx,
-						"sed", "-i", "-e",
-						(`/timestamp "github.com\/golang\/protobuf\/ptypes\/timestamp"/ s,timestamp.*$,timestamp "github.com/godror/knownpb/timestamppb",; ` +
-							`/timestamppb "google.golang.org\/protobuf\/types\/known\/timestamppb"/ s,timestamp.*$,timestamppb "github.com/godror/knownpb/timestamppb",; `),
+						"sed", "-i",
+						"-e", "/^\tXXX_.*`json:\"-\"`$/ s/`$/ xml:\"-\"`/",
+						"-e", `/timestamp "github.com\/golang\/protobuf\/ptypes\/timestamp"/ {s,timestamp.*$,timestamp "github.com/godror/knownpb/timestamppb",}`,
+						"-e", `/timestamppb "google.golang.org\/protobuf\/types\/known\/timestamppb"/ {s,timestamp.*$,timestamppb "github.com/godror/knownpb/timestamppb",}`,
+						"-e", `/(\*timestamppb.Timestamp)([^)]*)\.\(Marshal\|SizeVT\|UnmarshalVT\)/ s/)\.\(Marshal\|SizeVT\|UnmarshalVT\)/.AsTimestamp()).\1/`,
+						"-e", `/timestamppb1 "google\.golang\.org\/protobuf\/types\/known\/timestamppb"/ s,"[^"]*","github.com/godror/knownpb/timestamppb",`,
 						strings.TrimSuffix(pbFn, ".proto")+".pb.go",
 					)
 					cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
