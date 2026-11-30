@@ -1,4 +1,4 @@
-// Cctx, opctx, yright 2017, 2026 Tamás Gulácsi
+// Copyright 2017, 2026 Tamás Gulácsi
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -368,9 +368,12 @@ func Main() error {
 						}
 					}
 					sedCmd := exec.CommandContext(ctx,
-						"sed", "-i", "-e",
-						(`/timestamp "github.com\/golang\/protobuf\/ptypes\/timestamp"/ s,timestamp.*$,timestamp "github.com/godror/knownpb/timestamppb",; ` +
-							`/timestamppb "google.golang.org\/protobuf\/types\/known\/timestamppb"/ s,timestamp.*$,timestamppb "github.com/godror/knownpb/timestamppb",; `),
+						"sed", "-i",
+						"-e", "/^\tXXX_.*`json:\"-\"`$/ s/`$/ xml:\"-\"`/",
+						"-e", `/timestamp "github.com\/golang\/protobuf\/ptypes\/timestamp"/ {s,timestamp.*$,timestamp "github.com/godror/knownpb/timestamppb",}`,
+						"-e", `/timestamppb "google.golang.org\/protobuf\/types\/known\/timestamppb"/ {s,timestamp.*$,timestamppb "github.com/godror/knownpb/timestamppb",}`,
+						"-e", `/(\*timestamppb.Timestamp)([^)]*)\.\(Marshal\|SizeVT\|UnmarshalVT\)/ s/)\.\(Marshal\|SizeVT\|UnmarshalVT\)/.AsTimestamp()).\1/`,
+						"-e", `/timestamppb1 "google\.golang\.org\/protobuf\/types\/known\/timestamppb"/ s,"[^"]*","github.com/godror/knownpb/timestamppb",`,
 						strings.TrimSuffix(pbFn, ".proto")+".pb.go",
 					)
 					sedCmd.Stdout, sedCmd.Stderr = os.Stdout, os.Stderr
