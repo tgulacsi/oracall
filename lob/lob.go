@@ -5,6 +5,7 @@ package lob
 
 import (
 	"bytes"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +15,9 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
+
+//go:embed frame.proto
+var FrameProto []byte
 
 const ChunkSize = 1 << 20
 

@@ -6,6 +6,7 @@ package orasrv
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"reflect"
@@ -25,6 +26,9 @@ import (
 )
 
 //go:generate go tool buf generate
+
+//go:embed tag.proto
+var TagProto []byte
 
 var Timeout = DefaultTimeout
 
