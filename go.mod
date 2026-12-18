@@ -13,7 +13,7 @@ require (
 	github.com/godror/knownpb v0.3.0
 	github.com/google/go-cmp v0.7.0
 	github.com/google/renameio/v2 v2.0.2
-	github.com/klauspost/compress v1.20.1
+	github.com/klauspost/compress v1.20.2
 	github.com/kylelemons/godebug v1.1.0
 	github.com/oklog/ulid/v2 v2.1.1
 	github.com/tgulacsi/go v0.28.13
